@@ -1,17 +1,17 @@
-/* Vanilla JS frontend for The AI Agent Landscape */
+/* Vanilla JS Dashboard for AGENATOMY */
 
 const PROVIDER_COLORS = {
-  OpenAI: "#2563eb",
-  Anthropic: "#d97706",
-  Google: "#059669",
-  xAI: "#374151",
-  DeepSeek: "#7c3aed",
-  Mistral: "#db2777",
-  Meta: "#0891b2",
-  Cursor: "#475569",
-  Replit: "#16a34a",
-  Manus: "#9333ea",
-  Midjourney: "#be185d",
+  OpenAI: "#38bdf8",
+  Anthropic: "#f59e0b",
+  Google: "#10b981",
+  xAI: "#94a3b8",
+  DeepSeek: "#a78bfa",
+  Mistral: "#f472b6",
+  Meta: "#22d3ee",
+  Cursor: "#60a5fa",
+  Replit: "#4ade80",
+  Manus: "#c084fc",
+  Midjourney: "#fb7185",
 };
 
 let reportData = null;
@@ -21,6 +21,14 @@ function el(tag, className, text) {
   if (className) node.className = className;
   if (text !== undefined && text !== null) node.textContent = text;
   return node;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
 
 function showTooltip(tooltipEl, html, event) {
@@ -37,23 +45,37 @@ function hideTooltip(tooltipEl) {
   tooltipEl.hidden = true;
 }
 
-function escapeHtml(str) {
-  return String(str)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+/* Dashboard View Switching */
+function setupViewNavigation() {
+  const tabs = document.querySelectorAll(".view-tab");
+  const views = document.querySelectorAll(".dash-view");
+
+  function switchView(viewId) {
+    tabs.forEach((t) => {
+      t.setAttribute("aria-selected", t.dataset.view === viewId ? "true" : "false");
+    });
+    views.forEach((v) => {
+      const match = v.id === `view-${viewId}`;
+      v.hidden = !match;
+      v.classList.toggle("active", match);
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  tabs.forEach((t) => t.addEventListener("click", () => switchView(t.dataset.view)));
+  document.querySelectorAll("[data-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => switchView(btn.dataset.jump));
+  });
 }
 
-/* 1. Hero & Quick Finder */
-function renderHero(data) {
-  document.getElementById("hero-title").textContent = data.meta.title;
-  document.getElementById("hero-subtitle").textContent = data.meta.subtitle;
-  document.getElementById("hero-scope").textContent = `Scope: ${data.meta.scope}`;
+/* View 1: Overview & Isometric Anatomy */
+function renderOverview(data) {
+  document.getElementById("hero-scope").textContent = data.meta.scope;
   document.getElementById("exec-lead").textContent = data.executive_summary.lead;
   document.getElementById("exec-summary").textContent = data.executive_summary.summary;
   document.getElementById("footer-disclaimer").textContent = data.meta.disclaimer;
 
+  // Panel 1: Quick Need Finder
   const btnGroup = document.getElementById("need-buttons");
   const resultBox = document.getElementById("need-result");
 
@@ -75,10 +97,24 @@ function renderHero(data) {
     btnGroup.appendChild(btn);
   });
   selectNeed(0);
-}
 
-/* 2. Base Principle */
-function renderPrinciple(data) {
+  // Panel 2: Top 5 Mini Bars
+  const miniTop5 = document.getElementById("mini-top5");
+  data.ranking.items.slice(0, 5).forEach((item) => {
+    const row = el("div", "mini-bar-row");
+    row.innerHTML = `
+      <div class="mini-bar-head">
+        <span>#${item.rank} ${escapeHtml(item.agent)}</span>
+        <strong style="color:var(--cyan)">${item.weighted_score.toFixed(2)}</strong>
+      </div>
+      <div class="mini-bar-track">
+        <div class="mini-bar-fill" style="width:${(item.weighted_score / 10) * 100}%"></div>
+      </div>
+    `;
+    miniTop5.appendChild(row);
+  });
+
+  // Center: Isometric 4-Layer Agent Anatomy
   const p = data.agent_principle;
   document.getElementById("principle-definition").textContent = p.definition;
   document.getElementById("key-distinction").textContent = p.key_distinction;
@@ -91,49 +127,162 @@ function renderPrinciple(data) {
     }
   });
 
-  const stackEl = document.getElementById("layer-stack");
-  const inspectorEl = document.getElementById("layer-inspector");
+  renderIsometricStack(p.layers);
 
-  function selectLayer(idx) {
-    const layer = p.layers[idx];
-    stackEl.querySelectorAll(".layer-tab").forEach((t, i) => {
-      t.setAttribute("aria-selected", i === idx ? "true" : "false");
+  // Panel 3: Work-Type Fit Matrix (12 domains)
+  const matrixEl = document.getElementById("fit-matrix");
+  const detailEl = document.getElementById("matrix-detail");
+
+  function selectDomain(idx) {
+    const d = data.capability_map[idx];
+    matrixEl.querySelectorAll(".matrix-cell").forEach((c, i) => {
+      c.classList.toggle("active", i === idx);
     });
-    inspectorEl.innerHTML = `
+    detailEl.innerHTML = `
+      <div><strong>${escapeHtml(d.work_type)}</strong> (${escapeHtml(d.importance)} importance)</div>
+      <div style="margin-top:0.25rem"><b>Start with:</b> ${escapeHtml(d.best_starting)}</div>
+      <div style="margin-top:0.2rem"><b>Alternative:</b> ${escapeHtml(d.alternative)}</div>
+      <div style="margin-top:0.2rem; color:var(--muted)"><b>Check:</b> ${escapeHtml(d.limitation)}</div>
+    `;
+  }
+
+  data.capability_map.forEach((d, idx) => {
+    const impClass =
+      d.importance === "Very high" ? "imp-vhigh" : d.importance === "Medium" ? "imp-med" : "imp-high";
+    const cell = el("button", `matrix-cell ${impClass}`, d.work_type);
+    cell.type = "button";
+    cell.addEventListener("click", () => selectDomain(idx));
+    matrixEl.appendChild(cell);
+  });
+  selectDomain(2); // Highlight Coding / Programming initially
+}
+
+function renderIsometricStack(layers) {
+  const wrap = document.getElementById("iso-svg-wrap");
+  const inspector = document.getElementById("layer-inspector");
+  const svgNS = "http://www.w3.org/2000/svg";
+
+  // Top-to-bottom visual order: Verification (3) -> Connectors (2) -> Agent Harness (1) -> Model (0)
+  const visualOrder = [3, 2, 1, 0];
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", "0 0 520 310");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Interactive 4-layer isometric AI agent anatomy");
+
+  // Vertical glowing data spine
+  const spine = document.createElementNS(svgNS, "line");
+  spine.setAttribute("x1", "260");
+  spine.setAttribute("x2", "260");
+  spine.setAttribute("y1", "28");
+  spine.setAttribute("y2", "285");
+  spine.setAttribute("stroke", "#38bdf8");
+  spine.setAttribute("stroke-opacity", "0.35");
+  spine.setAttribute("stroke-width", "2");
+  spine.setAttribute("stroke-dasharray", "4 4");
+  svg.appendChild(spine);
+
+  const slabGroups = {};
+
+  function selectLayer(layerIdx) {
+    const layer = layers[layerIdx];
+    Object.entries(slabGroups).forEach(([idx, refs]) => {
+      const active = Number(idx) === layerIdx;
+      refs.top.setAttribute("fill", active ? "rgba(56, 189, 248, 0.34)" : "rgba(16, 46, 82, 0.78)");
+      refs.top.setAttribute("stroke", active ? "#7dd3fc" : "#2563eb");
+      refs.top.setAttribute("stroke-width", active ? "2.2" : "1.2");
+      refs.left.setAttribute("fill", active ? "rgba(14, 165, 233, 0.42)" : "rgba(10, 30, 56, 0.92)");
+      refs.right.setAttribute("fill", active ? "rgba(2, 132, 199, 0.35)" : "rgba(7, 22, 42, 0.95)");
+    });
+
+    inspector.innerHTML = `
       <h3>${escapeHtml(layer.layer)} — ${escapeHtml(layer.role)}</h3>
       <p>${escapeHtml(layer.detail)}</p>
       <div class="inspector-meta">
         <div class="inspector-box">
-          <span>What it contributes</span>
+          <span>Contributes</span>
           ${escapeHtml(layer.contributes)}
         </div>
         <div class="inspector-box">
-          <span>Examples from report</span>
+          <span>Report Examples</span>
           ${escapeHtml(layer.example)}
         </div>
       </div>
     `;
   }
 
-  p.layers.forEach((layer, idx) => {
-    const btn = el("button", "layer-tab");
-    btn.type = "button";
-    btn.setAttribute("role", "tab");
-    btn.innerHTML = `
-      <div class="layer-tab-title">
-        <span>${escapeHtml(layer.layer)}</span>
-        <span class="layer-tab-role">${escapeHtml(layer.role)}</span>
-      </div>
-      <div class="layer-tab-sub">${escapeHtml(layer.contributes)}</div>
-    `;
-    btn.addEventListener("click", () => selectLayer(idx));
-    stackEl.appendChild(btn);
+  visualOrder.forEach((layerIdx, pos) => {
+    const layer = layers[layerIdx];
+    const cy = 58 + pos * 62;
+    const dx = 148;
+    const dy = 38;
+    const depth = 16;
+
+    const g = document.createElementNS(svgNS, "g");
+    g.style.cursor = "pointer";
+    g.setAttribute("role", "button");
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("aria-label", `${layer.layer} — ${layer.role}`);
+
+    // Isometric diamond top face
+    const top = document.createElementNS(svgNS, "polygon");
+    top.setAttribute("points", `260,${cy - dy} ${260 + dx},${cy} 260,${cy + dy} ${260 - dx},${cy}`);
+
+    // Left extruded face
+    const left = document.createElementNS(svgNS, "polygon");
+    left.setAttribute(
+      "points",
+      `${260 - dx},${cy} 260,${cy + dy} 260,${cy + dy + depth} ${260 - dx},${cy + depth}`
+    );
+    left.setAttribute("stroke", "#1e3a5f");
+
+    // Right extruded face
+    const right = document.createElementNS(svgNS, "polygon");
+    right.setAttribute(
+      "points",
+      `260,${cy + dy} ${260 + dx},${cy} ${260 + dx},${cy + depth} 260,${cy + dy + depth}`
+    );
+    right.setAttribute("stroke", "#1e3a5f");
+
+    const label = document.createElementNS(svgNS, "text");
+    label.setAttribute("x", "260");
+    label.setAttribute("y", cy - 2);
+    label.setAttribute("text-anchor", "middle");
+    label.setAttribute("fill", "#ffffff");
+    label.setAttribute("font-size", "12.5");
+    label.setAttribute("font-weight", "800");
+    label.textContent = layer.layer.toUpperCase();
+
+    const sub = document.createElementNS(svgNS, "text");
+    sub.setAttribute("x", "260");
+    sub.setAttribute("y", cy + 14);
+    sub.setAttribute("text-anchor", "middle");
+    sub.setAttribute("fill", "#bae6fd");
+    sub.setAttribute("font-size", "10");
+    sub.textContent = layer.role;
+
+    g.appendChild(left);
+    g.appendChild(right);
+    g.appendChild(top);
+    g.appendChild(label);
+    g.appendChild(sub);
+
+    g.addEventListener("click", () => selectLayer(layerIdx));
+    g.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectLayer(layerIdx);
+      }
+    });
+    svg.appendChild(g);
+    slabGroups[layerIdx] = { top, left, right };
   });
 
-  selectLayer(0);
+  wrap.innerHTML = "";
+  wrap.appendChild(svg);
+  selectLayer(0); // Default to Foundation Model
 }
 
-/* 3. Ranking & Grouped Bar Chart */
+/* View 2: Rankings & Grouped Horizontal Bar Chart */
 function renderRanking(data) {
   const r = data.ranking;
   document.getElementById("scoring-model").textContent = r.scoring_model;
@@ -151,7 +300,6 @@ function renderRanking(data) {
       return b[sortBy] - a[sortBy];
     });
 
-    // Render SVG horizontal grouped bar chart
     const leftMargin = 250;
     const rightMargin = 28;
     const topMargin = 16;
@@ -166,7 +314,6 @@ function renderRanking(data) {
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", "AI agent stacks: importance vs value for money");
 
-    // Gridlines 0, 2, 4, 6, 8, 10
     [0, 2, 4, 6, 8, 10].forEach((tick) => {
       const x = leftMargin + (tick / 10) * plotW;
       const line = document.createElementNS(svgNS, "line");
@@ -174,7 +321,7 @@ function renderRanking(data) {
       line.setAttribute("x2", x);
       line.setAttribute("y1", topMargin);
       line.setAttribute("y2", chartH - 28);
-      line.setAttribute("stroke", tick === 0 ? "#334155" : "#dce3ec");
+      line.setAttribute("stroke", tick === 0 ? "#38bdf8" : "#1e3a5f");
       line.setAttribute("stroke-width", "1");
       svg.appendChild(line);
 
@@ -183,7 +330,7 @@ function renderRanking(data) {
       label.setAttribute("y", chartH - 10);
       label.setAttribute("text-anchor", "middle");
       label.setAttribute("font-size", "11");
-      label.setAttribute("fill", "#526071");
+      label.setAttribute("fill", "#8fa9c7");
       label.textContent = String(tick);
       svg.appendChild(label);
     });
@@ -207,7 +354,7 @@ function renderRanking(data) {
       text.setAttribute("text-anchor", "end");
       text.setAttribute("font-size", "11.5");
       text.setAttribute("font-weight", "600");
-      text.setAttribute("fill", "#1c2430");
+      text.setAttribute("fill", "#e6f0fa");
       text.textContent = `#${item.rank} ${item.agent}`;
       g.appendChild(text);
 
@@ -217,7 +364,7 @@ function renderRanking(data) {
       impBar.setAttribute("width", (item.importance / 10) * plotW);
       impBar.setAttribute("height", 11);
       impBar.setAttribute("rx", "2");
-      impBar.setAttribute("fill", "#1f77b4");
+      impBar.setAttribute("fill", "#1f9cf0");
       g.appendChild(impBar);
 
       const valBar = document.createElementNS(svgNS, "rect");
@@ -226,18 +373,18 @@ function renderRanking(data) {
       valBar.setAttribute("width", (item.value_for_cost / 10) * plotW);
       valBar.setAttribute("height", 11);
       valBar.setAttribute("rx", "2");
-      valBar.setAttribute("fill", "#ff7f0e");
+      valBar.setAttribute("fill", "#ff8a24");
       g.appendChild(valBar);
 
       const tipHtml = `
         <strong>#${item.rank} ${escapeHtml(item.agent)}</strong><br>
         Importance (60%): ${item.importance.toFixed(1)} | Value/Cost (40%): ${item.value_for_cost.toFixed(1)}<br>
-        Weighted Score: <strong>${item.weighted_score.toFixed(2)}</strong><br>
+        Weighted Score: <strong style="color:#38bdf8">${item.weighted_score.toFixed(2)}</strong><br>
         <span style="opacity:0.9">${escapeHtml(item.best_use)}</span>
       `;
 
       g.addEventListener("mouseenter", (e) => {
-        hoverBg.setAttribute("fill", "#eef4fb");
+        hoverBg.setAttribute("fill", "rgba(56, 189, 248, 0.12)");
         showTooltip(tooltip, tipHtml, e);
       });
       g.addEventListener("mousemove", (e) => showTooltip(tooltip, tipHtml, e));
@@ -252,7 +399,6 @@ function renderRanking(data) {
     chartWrap.innerHTML = "";
     chartWrap.appendChild(svg);
 
-    // Render table
     tbody.innerHTML = "";
     items.forEach((item) => {
       const tr = el("tr");
@@ -273,8 +419,8 @@ function renderRanking(data) {
   drawRanking("rank");
 }
 
-/* 4. Models by Provider */
-function renderProviders(data) {
+/* View 3: Models & Platforms */
+function renderModelsAndPlatforms(data) {
   const tabsEl = document.getElementById("provider-tabs");
   const panelEl = document.getElementById("provider-panel");
 
@@ -284,7 +430,7 @@ function renderProviders(data) {
       b.setAttribute("aria-selected", i === idx ? "true" : "false");
     });
 
-    const notesHtml = prov.agent_notes.map((n) => `<p>${escapeHtml(n)}</p>`).join("");
+    const notesHtml = prov.agent_notes.map((n) => `<p style="margin:0.35rem 0">${escapeHtml(n)}</p>`).join("");
     const rowsHtml = prov.models
       .map((m) => {
         const costText =
@@ -293,7 +439,7 @@ function renderProviders(data) {
             : `${escapeHtml(m.input_cost)} / ${escapeHtml(m.output_cost)}`;
         return `
       <tr>
-        <td><strong>${escapeHtml(m.version)}</strong><div class="muted small">${escapeHtml(m.release)}</div></td>
+        <td><strong>${escapeHtml(m.version)}</strong><div class="panel-sub">${escapeHtml(m.release)}</div></td>
         <td>${escapeHtml(m.positioning)}</td>
         <td>${escapeHtml(m.best_at)}</td>
         <td>${escapeHtml(m.strengths)}</td>
@@ -306,9 +452,9 @@ function renderProviders(data) {
       .join("");
 
     panelEl.innerHTML = `
-      <h3>${escapeHtml(prov.name)}</h3>
-      <p>${escapeHtml(prov.summary)}</p>
-      <div class="table-wrap" style="margin: 1rem 0;">
+      <h3 style="margin:0.5rem 0 0.25rem; color:var(--cyan)">${escapeHtml(prov.name)}</h3>
+      <p class="panel-sub" style="margin-bottom:0.85rem">${escapeHtml(prov.summary)}</p>
+      <div class="table-wrap" style="margin-bottom:0.85rem;">
         <table class="data-table">
           <thead>
             <tr>
@@ -324,7 +470,7 @@ function renderProviders(data) {
           <tbody>${rowsHtml}</tbody>
         </table>
       </div>
-      <div class="callout callout-info">${notesHtml}</div>
+      <div class="callout-dark" style="border-left-color:var(--cyan)">${notesHtml}</div>
     `;
   }
 
@@ -335,31 +481,26 @@ function renderProviders(data) {
     btn.addEventListener("click", () => selectProvider(idx));
     tabsEl.appendChild(btn);
   });
-
   selectProvider(0);
-}
 
-/* 5. Platforms & Specialist Media */
-function renderPlatforms(data) {
+  // Platforms
   const searchEl = document.getElementById("platform-search");
   const catEl = document.getElementById("platform-category");
   const tbody = document.getElementById("platforms-tbody");
 
-  const categories = [...new Set(data.platforms.map((p) => p.category))];
-  categories.forEach((c) => {
+  [...new Set(data.platforms.map((p) => p.category))].forEach((c) => {
     const opt = el("option", null, c);
     opt.value = c;
     catEl.appendChild(opt);
   });
 
-  function draw() {
+  function drawPlatforms() {
     const q = searchEl.value.trim().toLowerCase();
     const cat = catEl.value;
     const filtered = data.platforms.filter((p) => {
       const matchCat = cat === "all" || p.category === cat;
       const hay = `${p.name} ${p.best_at} ${p.capabilities} ${p.cost} ${p.fit}`.toLowerCase();
-      const matchQ = !q || hay.includes(q);
-      return matchCat && matchQ;
+      return matchCat && (!q || hay.includes(q));
     });
 
     tbody.innerHTML = "";
@@ -377,25 +518,39 @@ function renderPlatforms(data) {
     });
   }
 
-  searchEl.addEventListener("input", draw);
-  catEl.addEventListener("change", draw);
-  draw();
+  searchEl.addEventListener("input", drawPlatforms);
+  catEl.addEventListener("change", drawPlatforms);
+  drawPlatforms();
 
   const mediaGrid = document.getElementById("media-grid");
   data.specialist_media.forEach((m) => {
-    const card = el("article", "card media-card");
+    const card = el("article", "sub-card");
     card.innerHTML = `
       <h4>${escapeHtml(m.product)}</h4>
-      <p><strong>Best at:</strong> ${escapeHtml(m.best_at)}</p>
-      <p>${escapeHtml(m.offers)}</p>
-      <p class="muted small"><strong>Cost / caveat:</strong> ${escapeHtml(m.caveat)}</p>
+      <p style="margin:0 0 0.4rem"><strong>Best at:</strong> ${escapeHtml(m.best_at)}</p>
+      <p style="margin:0 0 0.4rem; font-size:0.84rem; color:var(--muted)">${escapeHtml(m.offers)}</p>
+      <p style="margin:0; font-size:0.8rem"><strong>Cost / caveat:</strong> ${escapeHtml(m.caveat)}</p>
     `;
     mediaGrid.appendChild(card);
   });
 }
 
-/* 6. Capabilities & Combinations */
-function renderCapabilities(data) {
+/* View 4: Teams, Capabilities, Safeguards & Protocol */
+function renderTeamsAndProtocol(data) {
+  const comboGrid = document.getElementById("combo-grid");
+  data.practical_combinations.forEach((c) => {
+    const card = el("article", "sub-card");
+    const stepsHtml = c.steps
+      .map((s, idx) => `<span class="combo-step">${escapeHtml(s)}</span>${idx < c.steps.length - 1 ? '<span class="loop-arrow">→</span>' : ""}`)
+      .join("");
+    card.innerHTML = `
+      <h4>${escapeHtml(c.workflow)}</h4>
+      <div class="combo-steps">${stepsHtml}</div>
+      <p style="margin:0; font-size:0.82rem; color:var(--muted)">${escapeHtml(c.why)}</p>
+    `;
+    comboGrid.appendChild(card);
+  });
+
   const tbody = document.getElementById("capabilities-tbody");
   data.capability_map.forEach((row) => {
     const badgeClass =
@@ -411,37 +566,50 @@ function renderCapabilities(data) {
     tbody.appendChild(tr);
   });
 
-  const comboGrid = document.getElementById("combo-grid");
-  data.practical_combinations.forEach((c) => {
-    const card = el("article", "card combo-card");
-    const stepsHtml = c.steps
-      .map((s, idx) => `<span class="combo-step">${escapeHtml(s)}</span>${idx < c.steps.length - 1 ? '<span class="loop-arrow">→</span>' : ""}`)
-      .join("");
-    card.innerHTML = `
-      <h4>${escapeHtml(c.workflow)}</h4>
-      <div class="combo-steps">${stepsHtml}</div>
-      <p class="muted small">${escapeHtml(c.why)}</p>
+  const sgList = document.getElementById("safeguard-list");
+  data.safeguards.forEach((s) => {
+    const li = el("li");
+    li.innerHTML = `<strong>${escapeHtml(s.title)}.</strong> ${escapeHtml(s.detail)}`;
+    sgList.appendChild(li);
+  });
+
+  const protoList = document.getElementById("protocol-list");
+  data.evaluation_protocol.forEach((step, idx) => {
+    const li = el("li", "protocol-item");
+    li.innerHTML = `
+      <label>
+        <input type="checkbox">
+        <span><strong>${idx + 1}.</strong> ${escapeHtml(step)}</span>
+      </label>
     `;
-    comboGrid.appendChild(card);
+    protoList.appendChild(li);
+  });
+
+  const concList = document.getElementById("conclusions-list");
+  data.final_conclusions.forEach((c) => {
+    const card = el("div", "sub-card");
+    card.style.fontSize = "0.85rem";
+    card.style.color = "var(--muted)";
+    card.textContent = c;
+    concList.appendChild(card);
   });
 }
 
-/* 7. Release Timeline Chart (2024–2026) */
-function renderTimeline(data) {
+/* View 5: Timeline, Pricing & Sources */
+function renderTimelineAndPricing(data) {
   const milestones = data.timeline;
   const provSelect = document.getElementById("timeline-provider");
   const legendEl = document.getElementById("timeline-legend");
   const wrap = document.getElementById("timeline-chart-wrap");
   const tooltip = document.getElementById("timeline-tooltip");
 
-  const providers = [...new Set(milestones.map((m) => m.provider))];
-  providers.forEach((p) => {
+  [...new Set(milestones.map((m) => m.provider))].forEach((p) => {
     const opt = el("option", null, p);
     opt.value = p;
     provSelect.appendChild(opt);
 
     const item = el("span", "legend-item");
-    item.innerHTML = `<i class="legend-dot" style="background:${PROVIDER_COLORS[p] || "#475569"}"></i> ${escapeHtml(p)}`;
+    item.innerHTML = `<i class="legend-dot" style="background:${PROVIDER_COLORS[p] || "#94a3b8"}"></i> ${escapeHtml(p)}`;
     legendEl.appendChild(item);
   });
 
@@ -471,7 +639,7 @@ function renderTimeline(data) {
       line.setAttribute("x2", x);
       line.setAttribute("y1", topMargin);
       line.setAttribute("y2", chartH - 28);
-      line.setAttribute("stroke", "#dce3ec");
+      line.setAttribute("stroke", "#1e3a5f");
       line.setAttribute("stroke-dasharray", "3 3");
       svg.appendChild(line);
 
@@ -481,7 +649,7 @@ function renderTimeline(data) {
         lbl.setAttribute("y", chartH - 10);
         lbl.setAttribute("text-anchor", "middle");
         lbl.setAttribute("font-size", "11");
-        lbl.setAttribute("fill", "#526071");
+        lbl.setAttribute("fill", "#8fa9c7");
         lbl.textContent = dStr.slice(0, 4);
         svg.appendChild(lbl);
       }
@@ -490,7 +658,7 @@ function renderTimeline(data) {
     list.forEach((m, idx) => {
       const y = topMargin + idx * rowH + 11;
       const x = leftMargin + ((Date.parse(m.date) - minMs) / (maxMs - minMs)) * plotW;
-      const color = PROVIDER_COLORS[m.provider] || "#475569";
+      const color = PROVIDER_COLORS[m.provider] || "#94a3b8";
 
       const g = document.createElementNS(svgNS, "g");
       g.style.cursor = "pointer";
@@ -501,7 +669,7 @@ function renderTimeline(data) {
       stem.setAttribute("y1", y);
       stem.setAttribute("y2", y);
       stem.setAttribute("stroke", color);
-      stem.setAttribute("stroke-opacity", "0.28");
+      stem.setAttribute("stroke-opacity", "0.35");
       stem.setAttribute("stroke-width", "1.5");
       g.appendChild(stem);
 
@@ -510,7 +678,7 @@ function renderTimeline(data) {
       label.setAttribute("y", y + 4);
       label.setAttribute("text-anchor", "end");
       label.setAttribute("font-size", "11");
-      label.setAttribute("fill", "#1c2430");
+      label.setAttribute("fill", "#e6f0fa");
       label.textContent = m.name;
       g.appendChild(label);
 
@@ -524,7 +692,7 @@ function renderTimeline(data) {
       const tipHtml = `
         <strong>${escapeHtml(m.name)}</strong><br>
         Provider: ${escapeHtml(m.provider)}<br>
-        First public release: <strong>${escapeHtml(m.date)}</strong><br>
+        First public release: <strong style="color:#38bdf8">${escapeHtml(m.date)}</strong><br>
         Category: ${escapeHtml(m.category)}
       `;
 
@@ -547,10 +715,8 @@ function renderTimeline(data) {
 
   provSelect.addEventListener("change", () => drawTimeline(provSelect.value));
   drawTimeline("all");
-}
 
-/* 8. Pricing, Safeguards, Protocol, Conclusions & Sources */
-function renderPricingAndProtocol(data) {
+  // Pricing
   document.getElementById("price-warning").textContent = `Price comparison warning: ${data.price_snapshot.warning}`;
   const filterEl = document.getElementById("price-type-filter");
   const tbody = document.getElementById("pricing-tbody");
@@ -564,7 +730,7 @@ function renderPricingAndProtocol(data) {
       tr.innerHTML = `
         <td><strong>${escapeHtml(item.product)}</strong></td>
         <td>${escapeHtml(item.unit)}</td>
-        <td><strong>${escapeHtml(item.price)}</strong></td>
+        <td><strong style="color:var(--cyan)">${escapeHtml(item.price)}</strong></td>
         <td>${escapeHtml(item.notes)}</td>
         <td>${escapeHtml(item.source)}</td>
       `;
@@ -574,30 +740,6 @@ function renderPricingAndProtocol(data) {
 
   filterEl.addEventListener("change", drawPricing);
   drawPricing();
-
-  const sgList = document.getElementById("safeguard-list");
-  data.safeguards.forEach((s) => {
-    const li = el("li");
-    li.innerHTML = `<strong>${escapeHtml(s.title)}.</strong> ${escapeHtml(s.detail)}`;
-    sgList.appendChild(li);
-  });
-
-  const protoList = document.getElementById("protocol-list");
-  data.evaluation_protocol.forEach((step, idx) => {
-    const li = el("li", "protocol-item");
-    li.innerHTML = `
-      <label>
-        <input type="checkbox">
-        <span><strong>${idx + 1}.</strong> ${escapeHtml(step)}</span>
-      </label>
-    `;
-    protoList.appendChild(li);
-  });
-
-  const concList = document.getElementById("conclusions-list");
-  data.final_conclusions.forEach((c) => {
-    concList.appendChild(el("p", null, c));
-  });
 
   document.getElementById("research-limitations").textContent = data.meta.research_limitations;
   const srcList = document.getElementById("sources-list");
@@ -609,26 +751,22 @@ function renderPricingAndProtocol(data) {
 }
 
 async function init() {
+  setupViewNavigation();
   try {
     const resp = await fetch("/api/report");
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     reportData = await resp.json();
 
-    renderHero(reportData);
-    renderPrinciple(reportData);
+    renderOverview(reportData);
     renderRanking(reportData);
-    renderProviders(reportData);
-    renderPlatforms(reportData);
-    renderCapabilities(reportData);
-    renderTimeline(reportData);
-    renderPricingAndProtocol(reportData);
+    renderModelsAndPlatforms(reportData);
+    renderTeamsAndProtocol(reportData);
+    renderTimelineAndPricing(reportData);
   } catch (err) {
-    document.getElementById("main-content").innerHTML = `
-      <div class="container section">
-        <div class="card callout-warn">
-          <h2>Unable to load report data</h2>
-          <p>${escapeHtml(err.message)}</p>
-        </div>
+    document.getElementById("dashboard-main").innerHTML = `
+      <div class="panel-card">
+        <h2>Unable to load dashboard data</h2>
+        <p>${escapeHtml(err.message)}</p>
       </div>
     `;
   }
