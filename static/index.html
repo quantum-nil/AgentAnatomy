@@ -7,6 +7,13 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <div class="bg-video-layer" aria-hidden="true">
+    <video id="bg-video" class="bg-video" autoplay muted loop playsinline>
+      <source src="/videos/HACKPULSE.mp4" type="video/mp4">
+    </video>
+    <div class="bg-video-tint"></div>
+  </div>
+
   <a class="skip-link" href="#dashboard-main">Skip to dashboard</a>
 
   <!-- Top Dashboard Bar -->
@@ -25,6 +32,11 @@
         <button type="button" class="view-tab" role="tab" data-view="teams" aria-selected="false">04 Teams &amp; Protocol</button>
         <button type="button" class="view-tab" role="tab" data-view="timeline" aria-selected="false">05 Timeline &amp; Pricing</button>
       </nav>
+
+      <div class="bg-controls" aria-label="Background video controls">
+        <button type="button" id="toggle-video-btn" class="ctrl-btn" title="Switch background video">Video: 1 / 2</button>
+        <button type="button" id="toggle-blur-btn" class="ctrl-btn" title="Adjust background video blur">Blur: 6px</button>
+      </div>
     </div>
   </header>
 

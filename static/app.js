@@ -752,7 +752,43 @@ function renderTimelineAndPricing(data) {
   });
 }
 
+/* Background Video & Blur Controls */
+function setupBackgroundControls() {
+  const videoEl = document.getElementById("bg-video");
+  const videoBtn = document.getElementById("toggle-video-btn");
+  const blurBtn = document.getElementById("toggle-blur-btn");
+  if (!videoEl || !videoBtn || !blurBtn) return;
+
+  const videos = ["/videos/HACKPULSE.mp4", "/videos/HACKPULSE1.mp4"];
+  let videoIdx = 0;
+
+  const blurSteps = [6, 14, 24, 0];
+  let blurIdx = 0;
+
+  function applyBlur() {
+    const px = blurSteps[blurIdx];
+    document.documentElement.style.setProperty("--video-blur", `${px}px`);
+    blurBtn.textContent = px === 0 ? "Blur: Off" : `Blur: ${px}px`;
+  }
+
+  videoBtn.addEventListener("click", () => {
+    videoIdx = (videoIdx + 1) % videos.length;
+    videoEl.src = videos[videoIdx];
+    videoEl.load();
+    videoEl.play().catch(() => {});
+    videoBtn.textContent = `Video: ${videoIdx + 1} / ${videos.length}`;
+  });
+
+  blurBtn.addEventListener("click", () => {
+    blurIdx = (blurIdx + 1) % blurSteps.length;
+    applyBlur();
+  });
+
+  applyBlur();
+}
+
 async function init() {
+  setupBackgroundControls();
   setupViewNavigation();
   try {
     const resp = await fetch("/api/report");
