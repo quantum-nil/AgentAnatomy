@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AGENATOMY — The Agent Anatomy that builds future.</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-tag">RESEARCH SNAPSHOT • 06 DEC 2026</span>
+        <span class="brand-title">AGENATOMY</span>
+        <span class="brand-subtitle">The Agent Anatomy that builds future.</span>
+      </div>
+      <nav class="main-nav" aria-label="Primary sections">
+        <a href="#principle">Base Principle</a>
+        <a href="#ranking">Ranking &amp; Graph</a>
+        <a href="#models">Models</a>
+        <a href="#platforms">Platforms</a>
+        <a href="#capabilities">Work Fit &amp; Teams</a>
+        <a href="#timeline">Timeline</a>
+        <a href="#pricing">Pricing &amp; Protocol</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Hero & Executive Summary -->
+    <section class="hero" id="overview">
+      <div class="container">
+        <p class="eyebrow" id="hero-meta">AI AGENT &amp; MODEL LANDSCAPE | RESEARCH SNAPSHOT: 06 DEC 2026</p>
+        <h1 id="hero-title">AGENATOMY</h1>
+        <p class="hero-subtitle" id="hero-subtitle">The Agent Anatomy that builds future.</p>
+        <p class="hero-scope" id="hero-scope"></p>
+
+        <div class="summary-grid">
+          <article class="card summary-card">
+            <h2>Executive Summary</h2>
+            <p id="exec-lead"></p>
+            <p id="exec-summary"></p>
+          </article>
+
+          <aside class="card quick-finder">
+            <h2>Quick Starting Guide</h2>
+            <p class="muted">Select what you need to do to see the recommended starting choice from the report:</p>
+            <div class="need-buttons" id="need-buttons" role="group" aria-label="Work needs"></div>
+            <div class="need-result" id="need-result" aria-live="polite"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. Base Principle: How an AI Agent Works -->
+    <section class="section section-alt" id="principle">
+      <div class="container">
+        <div class="section-head">
+          <h2>1. Base Principle: What Exactly Is an AI Agent?</h2>
+          <p class="section-intro" id="principle-definition"></p>
+        </div>
+
+        <div class="loop-banner" aria-label="Documented Agent Loop">
+          <span class="loop-label">Core Agent Loop:</span>
+          <div class="loop-steps" id="agent-loop"></div>
+        </div>
+
+        <div class="architecture-grid">
+          <div class="layer-stack" id="layer-stack" role="tablist" aria-label="Agent architecture layers"></div>
+          <div class="layer-inspector card" id="layer-inspector" role="tabpanel" aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-info" id="key-distinction"></div>
+      </div>
+    </section>
+
+    <!-- 2. Overall Ranking & Importance vs Value-for-Cost Graph -->
+    <section class="section" id="ranking">
+      <div class="container">
+        <div class="section-head">
+          <h2>2. Overall Ranking: Importance of Work × Cost-to-Value</h2>
+          <p class="section-intro" id="scoring-model"></p>
+        </div>
+
+        <div class="callout callout-note" id="cost-note"></div>
+
+        <div class="card chart-card">
+          <div class="chart-toolbar">
+            <div>
+              <h3>AI agent stacks: importance vs value for money</h3>
+              <p class="muted small">Hover or focus any bar row for exact scores and rationale. Composite = 60% Importance + 40% Value-for-cost.</p>
+            </div>
+            <div class="control-group">
+              <label for="ranking-sort">Sort by:</label>
+              <select id="ranking-sort">
+                <option value="rank">Weighted Score (Rank 1–16)</option>
+                <option value="importance">Importance (60%)</option>
+                <option value="value_for_cost">Value for cost (40%)</option>
+              </select>
+            </div>
+          </div>
+          <div class="chart-legend" aria-hidden="true">
+            <span><i class="swatch swatch-blue"></i> Importance (60%)</span>
+            <span><i class="swatch swatch-orange"></i> Value for cost (40%)</span>
+          </div>
+          <div class="svg-wrap" id="ranking-chart-wrap"></div>
+          <div class="chart-tooltip" id="ranking-tooltip" hidden></div>
+        </div>
+
+        <div class="table-wrap card">
+          <table class="data-table" id="ranking-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Agent / stack</th>
+                <th>Importance</th>
+                <th>Value / cost</th>
+                <th>Weighted score</th>
+                <th>Best use / why it ranks here</th>
+                <th>Better alternative / caveat</th>
+              </tr>
+            </thead>
+            <tbody id="ranking-tbody"></tbody>
+          </table>
+        </div>
+        <p class="muted note-after" id="how-to-read"></p>
+      </div>
+    </section>
+
+    <!-- 3. Models Grouped by Provider -->
+    <section class="section section-alt" id="models">
+      <div class="container">
+        <div class="section-head">
+          <h2>3. Models Grouped by Provider — Versions Stacked Together</h2>
+          <p class="section-intro">Compare capability tiers, context windows, and public API token rates across the six major model providers covered in the snapshot.</p>
+        </div>
+
+        <div class="tabs-bar" id="provider-tabs" role="tablist" aria-label="Model providers"></div>
+        <div class="card provider-panel" id="provider-panel" role="tabpanel" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 4. Agent Platforms & Specialist Media Tools -->
+    <section class="section" id="platforms">
+      <div class="container">
+        <div class="section-head">
+          <h2>4. Agent Platforms &amp; Specialist Media Models</h2>
+          <p class="section-intro">What actually executes the work. Platform version numbers vary across vendors—always record both the agent product and the selected underlying model when evaluating a result.</p>
+        </div>
+
+        <div class="filter-bar card">
+          <div class="control-group">
+            <label for="platform-search">Search platform or capability:</label>
+            <input type="search" id="platform-search" placeholder="e.g. git, sandbox, browser, credits...">
+          </div>
+          <div class="control-group">
+            <label for="platform-category">Category:</label>
+            <select id="platform-category">
+              <option value="all">All categories</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Agent / product</th>
+                <th>Current version / status</th>
+                <th>Best at</th>
+                <th>Execution capabilities</th>
+                <th>Published cost / caveat</th>
+                <th>Fit &amp; source</th>
+              </tr>
+            </thead>
+            <tbody id="platforms-tbody"></tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-heading">Specialist Production Agents &amp; Media Models</h3>
+        <p class="muted">These specialist tools are not interchangeable with general-purpose agents. A complete production pipeline may use several of them plus a general agent for storyboarding, asset planning, and editing instructions.</p>
+        <div class="media-grid" id="media-grid"></div>
+      </div>
+    </section>
+
+    <!-- 5. Capability Map & Practical Combinations -->
+    <section class="section section-alt" id="capabilities">
+      <div class="container">
+        <div class="section-head">
+          <h2>5. Capability Map &amp; Practical Agent Teams</h2>
+          <p class="section-intro">Which version is best for each kind of work, and how to combine a team of agents rather than relying on one model for everything.</p>
+        </div>
+
+        <div class="table-wrap card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Work type</th>
+                <th>Best starting options</th>
+                <th>Where another version can be better</th>
+                <th>Verification / key limitation</th>
+                <th>Importance</th>
+              </tr>
+            </thead>
+            <tbody id="capabilities-tbody"></tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-heading">Practical Combinations: Use a Team of Agents</h3>
+        <div class="combo-grid" id="combo-grid"></div>
+      </div>
+    </section>
+
+    <!-- 6. Release Timeline (2024–2026) -->
+    <section class="section" id="timeline">
+      <div class="container">
+        <div class="section-head">
+          <h2>6. Major AI Model &amp; Agent Release Milestones (2024–2026)</h2>
+          <p class="section-intro">The timeline is a selection of dated milestones with clear release dates, not a complete history of every model patch or every vendor product.</p>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-toolbar">
+            <div class="control-group">
+              <label for="timeline-provider">Filter provider:</label>
+              <select id="timeline-provider">
+                <option value="all">All providers (29 milestones)</option>
+              </select>
+            </div>
+            <div class="timeline-legend" id="timeline-legend"></div>
+          </div>
+          <div class="svg-wrap" id="timeline-chart-wrap"></div>
+          <div class="chart-tooltip" id="timeline-tooltip" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Cost Comparison, Safeguards, Protocol & Conclusions -->
+    <section class="section section-alt" id="pricing">
+      <div class="container">
+        <div class="section-head">
+          <h2>7. Published Price Snapshot, Safeguards &amp; Evaluation Protocol</h2>
+          <p class="section-intro">USD / INR reference rates as of 6 December 2026, operational safeguards, and a 7-step protocol before paying.</p>
+        </div>
+
+        <div class="callout callout-warn" id="price-warning"></div>
+
+        <div class="filter-bar card">
+          <div class="control-group">
+            <label for="price-type-filter">Billing type:</label>
+            <select id="price-type-filter">
+              <option value="all">All pricing types</option>
+              <option value="API">API (per 1M tokens)</option>
+              <option value="Subscription">Subscription (monthly)</option>
+              <option value="Credits">Credits</option>
+              <option value="Enterprise">Enterprise</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Product / model</th>
+                <th>Unit</th>
+                <th>Published price reference</th>
+                <th>Important cost notes</th>
+                <th>Source label</th>
+              </tr>
+            </thead>
+            <tbody id="pricing-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <h3>Limitations &amp; Safeguards</h3>
+            <ul class="safeguard-list" id="safeguard-list"></ul>
+          </div>
+
+          <div class="card">
+            <h3>A Fair Evaluation Protocol Before Paying</h3>
+            <p class="muted small">Interactive checklist — track your evaluation steps before committing to a paid stack:</p>
+            <ol class="protocol-list" id="protocol-list"></ol>
+          </div>
+        </div>
+
+        <div class="card conclusions-card">
+          <h3>Final Conclusions</h3>
+          <div id="conclusions-list"></div>
+        </div>
+
+        <details class="card sources-details">
+          <summary>Sources &amp; Verification Register (38 Official Documentation Links)</summary>
+          <p class="muted small" id="research-limitations"></p>
+          <ol class="sources-list" id="sources-list"></ol>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span id="footer-disclaimer">Prepared as a comparative research guide • Verify live pricing and availability before purchase</span>
+      <span>Research Snapshot: 6 December 2026</span>
+    </div>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
