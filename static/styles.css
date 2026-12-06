@@ -270,6 +270,8 @@ svg text {
 }
 
 .kpi-card {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 241, 228, 0.36) 100%);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -281,6 +283,13 @@ svg text {
   justify-content: space-between;
   gap: 0.5rem;
   box-shadow: var(--shadow);
+  transform-style: preserve-3d;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.kpi-card:hover {
+  transform: perspective(700px) translateY(-4px) rotateX(4deg);
+  box-shadow: 0 14px 32px rgba(158, 68, 92, 0.18), inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
 }
 
 .kpi-num {
@@ -300,6 +309,18 @@ svg text {
   display: grid;
   gap: 1.15rem;
   min-width: 0;
+  animation: viewEnter3D 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes viewEnter3D {
+  from {
+    opacity: 0;
+    transform: perspective(1000px) translateY(32px) rotateX(9deg) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1000px) translateY(0) rotateX(0) scale(1);
+  }
 }
 
 .dash-view[hidden] {
@@ -321,6 +342,8 @@ svg text {
 }
 
 .panel-card {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 241, 228, 0.34) 100%);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -329,6 +352,127 @@ svg text {
   padding: 1.15rem;
   box-shadow: var(--shadow);
   min-width: 0;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease,
+    opacity 0.5s ease;
+}
+
+/* Liquid glass specular cursor glare + diagonal glass shimmer */
+.panel-card::before,
+.kpi-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(255, 255, 255, 0.65),
+    transparent 58%
+  );
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.panel-card:hover::before,
+.kpi-card:hover::before {
+  opacity: 1;
+}
+
+.panel-card:hover {
+  transform: perspective(900px) translateY(-6px) rotateX(2deg) scale(1.008);
+  box-shadow:
+    0 18px 40px rgba(158, 68, 92, 0.2),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Scroll-driven 3D reveal */
+.scroll-3d {
+  opacity: 0;
+  transform: perspective(900px) translateY(36px) rotateX(10deg) scale(0.94);
+}
+
+.scroll-3d.is-visible {
+  opacity: 1;
+  transform: perspective(900px) translateY(0) rotateX(0) scale(1);
+}
+
+/* Isometric 3D stage motion */
+.iso-stage {
+  perspective: 1000px;
+}
+
+.iso-svg-wrap {
+  transform-style: preserve-3d;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 16px 24px rgba(158, 68, 92, 0.18));
+}
+
+@keyframes slabFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.iso-slab {
+  animation: slabFloat 4.2s ease-in-out infinite;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.iso-slab:nth-of-type(2) { animation-delay: 0.35s; }
+.iso-slab:nth-of-type(3) { animation-delay: 0.7s; }
+.iso-slab:nth-of-type(4) { animation-delay: 1.05s; }
+
+.iso-slab:hover {
+  animation-play-state: paused;
+  transform: translateY(-9px) scale(1.04);
+  filter: drop-shadow(0 12px 18px rgba(158, 68, 92, 0.32));
+}
+
+.iso-slab.is-active {
+  animation-play-state: paused;
+  transform: translateY(-10px) scale(1.05);
+  filter: drop-shadow(0 14px 22px rgba(203, 112, 135, 0.48));
+}
+
+@keyframes barGrowX {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.mini-bar-fill,
+.svg-bar-anim {
+  transform-origin: left center;
+  animation: barGrowX 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-view,
+  .mini-bar-fill,
+  .svg-bar-anim {
+    animation: none !important;
+  }
+  .panel-card,
+  .kpi-card,
+  .iso-slab,
+  .iso-svg-wrap {
+    transition: none !important;
+    transform: none !important;
+  }
+  .scroll-3d {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 .panel-card h2 {

@@ -62,7 +62,17 @@ function setupViewNavigation() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  tabs.forEach((t) => t.addEventListener("click", () => switchView(t.dataset.view)));
+  tabs.forEach((t, idx) => {
+    t.addEventListener("click", () => switchView(t.dataset.view));
+    t.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const nextIdx = e.key === "ArrowRight" ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+        tabs[nextIdx].focus();
+        switchView(tabs[nextIdx].dataset.view);
+      }
+    });
+  });
   document.querySelectorAll("[data-jump]").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.dataset.jump));
   });
@@ -169,7 +179,7 @@ function renderIsometricStack(layers) {
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", "Interactive 4-layer isometric AI agent anatomy");
 
-  // Vertical rose spine
+  // Vertical rose spine + animated data-flow pulse particles
   const spine = document.createElementNS(svgNS, "line");
   spine.setAttribute("x1", "260");
   spine.setAttribute("x2", "260");
@@ -181,12 +191,38 @@ function renderIsometricStack(layers) {
   spine.setAttribute("stroke-dasharray", "4 4");
   svg.appendChild(spine);
 
+  [0, 1.1].forEach((beginSec) => {
+    const pulse = document.createElementNS(svgNS, "circle");
+    pulse.setAttribute("cx", "260");
+    pulse.setAttribute("r", "4");
+    pulse.setAttribute("fill", "#CB7087");
+
+    const animY = document.createElementNS(svgNS, "animate");
+    animY.setAttribute("attributeName", "cy");
+    animY.setAttribute("values", "275;34");
+    animY.setAttribute("dur", "2.2s");
+    animY.setAttribute("begin", `${beginSec}s`);
+    animY.setAttribute("repeatCount", "indefinite");
+
+    const animOp = document.createElementNS(svgNS, "animate");
+    animOp.setAttribute("attributeName", "opacity");
+    animOp.setAttribute("values", "0;1;1;0");
+    animOp.setAttribute("dur", "2.2s");
+    animOp.setAttribute("begin", `${beginSec}s`);
+    animOp.setAttribute("repeatCount", "indefinite");
+
+    pulse.appendChild(animY);
+    pulse.appendChild(animOp);
+    svg.appendChild(pulse);
+  });
+
   const slabGroups = {};
 
   function selectLayer(layerIdx) {
     const layer = layers[layerIdx];
     Object.entries(slabGroups).forEach(([idx, refs]) => {
       const active = Number(idx) === layerIdx;
+      refs.group.classList.toggle("is-active", active);
       refs.top.setAttribute("fill", active ? "#CB7087" : "#FFD6DC");
       refs.top.setAttribute("stroke", active ? "#9e445c" : "#CB7087");
       refs.top.setAttribute("stroke-width", active ? "2.2" : "1.3");
@@ -220,6 +256,7 @@ function renderIsometricStack(layers) {
     const depth = 16;
 
     const g = document.createElementNS(svgNS, "g");
+    g.setAttribute("class", "iso-slab");
     g.style.cursor = "pointer";
     g.setAttribute("role", "button");
     g.setAttribute("tabindex", "0");
@@ -276,7 +313,7 @@ function renderIsometricStack(layers) {
       }
     });
     svg.appendChild(g);
-    slabGroups[layerIdx] = { top, left, right, label, sub };
+    slabGroups[layerIdx] = { group: g, top, left, right, label, sub };
   });
 
   wrap.innerHTML = "";
@@ -361,21 +398,25 @@ function renderRanking(data) {
       g.appendChild(text);
 
       const impBar = document.createElementNS(svgNS, "rect");
+      impBar.setAttribute("class", "svg-bar-anim");
       impBar.setAttribute("x", leftMargin);
       impBar.setAttribute("y", y + 5);
       impBar.setAttribute("width", (item.importance / 10) * plotW);
       impBar.setAttribute("height", 11);
       impBar.setAttribute("rx", "2");
       impBar.setAttribute("fill", "#CB7087");
+      impBar.style.animationDelay = `${idx * 25}ms`;
       g.appendChild(impBar);
 
       const valBar = document.createElementNS(svgNS, "rect");
+      valBar.setAttribute("class", "svg-bar-anim");
       valBar.setAttribute("x", leftMargin);
       valBar.setAttribute("y", y + 18);
       valBar.setAttribute("width", (item.value_for_cost / 10) * plotW);
       valBar.setAttribute("height", 11);
       valBar.setAttribute("rx", "2");
       valBar.setAttribute("fill", "#d97724");
+      valBar.style.animationDelay = `${idx * 25 + 60}ms`;
       g.appendChild(valBar);
 
       const tipHtml = `
@@ -787,6 +828,90 @@ function setupBackgroundControls() {
   applyBlur();
 }
 
+/* 3D Motion, Scroll-Driven Effects & Interactive Polish */
+function setupMotionAnd3D() {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) return;
+
+  // 1. KPI Count-Up Animation
+  document.querySelectorAll(".kpi-num").forEach((elNum) => {
+    const target = parseInt(elNum.textContent, 10);
+    if (Number.isNaN(target)) return;
+    const start = performance.now();
+    const dur = 750;
+    function tick(now) {
+      const p = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      elNum.textContent = String(Math.round(eased * target));
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+
+  // 2. Liquid Glass Cursor Specular Glare + Subtle 3D Tilt on Isometric Stage
+  document.querySelectorAll(".panel-card, .kpi-card").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      card.style.setProperty("--mx", `${x.toFixed(1)}%`);
+      card.style.setProperty("--my", `${y.toFixed(1)}%`);
+    });
+  });
+
+  const isoCard = document.querySelector(".center-anatomy");
+  const isoWrap = document.getElementById("iso-svg-wrap");
+  if (isoCard && isoWrap) {
+    isoCard.addEventListener("pointermove", (e) => {
+      const rect = isoCard.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+      isoWrap.style.transform = `rotateY(${(nx * 16).toFixed(2)}deg) rotateX(${(-ny * 14).toFixed(2)}deg)`;
+    });
+    isoCard.addEventListener("pointerleave", () => {
+      isoWrap.style.transform = "rotateY(0deg) rotateX(0deg)";
+    });
+  }
+
+  // 3. Scroll-Driven 3D Reveal via IntersectionObserver
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+        }
+      });
+    },
+    { threshold: 0.08, rootMargin: "0px 0px -20px 0px" }
+  );
+
+  document.querySelectorAll(".panel-card").forEach((card) => {
+    card.classList.add("scroll-3d");
+    observer.observe(card);
+  });
+
+  // 4. Scroll-Linked Subtle 3D Depth Parallax on Background Video
+  const bgVideo = document.getElementById("bg-video");
+  if (bgVideo) {
+    let ticking = false;
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          const sy = Math.min(window.scrollY, 900);
+          const scale = 1.06 + sy * 0.00008;
+          const ty = -sy * 0.03;
+          bgVideo.style.transform = `scale(${scale.toFixed(4)}) translateY(${ty.toFixed(1)}px)`;
+          ticking = false;
+        });
+      },
+      { passive: true }
+    );
+  }
+}
+
 async function init() {
   setupBackgroundControls();
   setupViewNavigation();
@@ -800,6 +925,7 @@ async function init() {
     renderModelsAndPlatforms(reportData);
     renderTeamsAndProtocol(reportData);
     renderTimelineAndPricing(reportData);
+    setupMotionAnd3D();
   } catch (err) {
     document.getElementById("dashboard-main").innerHTML = `
       <div class="panel-card">
