@@ -15,6 +15,8 @@ const PROVIDER_COLORS = {
 };
 
 let reportData = null;
+let switchDashboardView = () => {};
+let selectProviderTab = () => {};
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -61,6 +63,7 @@ function setupViewNavigation() {
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+  switchDashboardView = switchView;
 
   tabs.forEach((t, idx) => {
     t.addEventListener("click", () => switchView(t.dataset.view));
@@ -83,7 +86,8 @@ function renderOverview(data) {
   document.getElementById("hero-scope").textContent = data.meta.scope;
   document.getElementById("exec-lead").textContent = data.executive_summary.lead;
   document.getElementById("exec-summary").textContent = data.executive_summary.summary;
-  document.getElementById("footer-disclaimer").textContent = data.meta.disclaimer;
+  const footerDisc = document.getElementById("footer-disclaimer");
+  if (footerDisc) footerDisc.textContent = data.meta.disclaimer;
 
   // Panel 1: Quick Need Finder
   const btnGroup = document.getElementById("need-buttons");
@@ -321,7 +325,7 @@ function renderIsometricStack(layers) {
   selectLayer(0); // Default to Foundation Model
 }
 
-/* View 2: Rankings & Grouped Horizontal Bar Chart */
+/* View 2: Rankings, Dynamic Weight Slider (#1) & Side-by-Side Compare (#2) */
 function renderRanking(data) {
   const r = data.ranking;
   document.getElementById("scoring-model").textContent = r.scoring_model;
@@ -329,13 +333,98 @@ function renderRanking(data) {
   document.getElementById("how-to-read").textContent = `How to read the ranking: ${r.how_to_read}`;
 
   const sortSelect = document.getElementById("ranking-sort");
+  const weightSlider = document.getElementById("weight-slider");
+  const weightResetBtn = document.getElementById("weight-reset-btn");
+  const weightLabel = document.getElementById("weight-label");
+  const legendImpLabel = document.getElementById("legend-imp-label");
+  const legendValLabel = document.getElementById("legend-val-label");
   const chartWrap = document.getElementById("ranking-chart-wrap");
   const tooltip = document.getElementById("ranking-tooltip");
   const tbody = document.getElementById("ranking-tbody");
 
-  function drawRanking(sortBy) {
-    const items = [...r.items].sort((a, b) => {
+  const compareTray = document.getElementById("compare-tray");
+  const compareCount = document.getElementById("compare-count");
+  const compareChips = document.getElementById("compare-chips");
+  const openCompareBtn = document.getElementById("open-compare-btn");
+  const clearCompareBtn = document.getElementById("clear-compare-btn");
+  const compareModal = document.getElementById("compare-modal");
+  const closeCompareBtn = document.getElementById("close-compare-btn");
+  const compareGrid = document.getElementById("compare-grid");
+
+  const selectedRanks = new Set();
+
+  function getComputedItems() {
+    const impPct = Number(weightSlider.value);
+    const valPct = 100 - impPct;
+    const impW = impPct / 100;
+    const valW = valPct / 100;
+
+    weightLabel.textContent = `${impPct}% Imp / ${valPct}% Value`;
+    legendImpLabel.textContent = `Importance (${impPct}%)`;
+    legendValLabel.textContent = `Value for cost (${valPct}%)`;
+
+    return r.items.map((item) => ({
+      ...item,
+      dynamic_score: Number((impW * item.importance + valW * item.value_for_cost).toFixed(2)),
+    }));
+  }
+
+  function updateCompareTray() {
+    const count = selectedRanks.size;
+    compareTray.hidden = count === 0;
+    compareCount.textContent = `${count} / 3 selected`;
+    compareChips.innerHTML = "";
+    const itemsByRank = new Map(getComputedItems().map((i) => [i.rank, i]));
+    selectedRanks.forEach((rank) => {
+      const item = itemsByRank.get(rank);
+      if (item) {
+        compareChips.appendChild(el("span", "compare-chip", `#${item.rank} ${item.agent}`));
+      }
+    });
+    openCompareBtn.disabled = count < 2;
+    openCompareBtn.textContent = count < 2 ? "Select 2–3 to compare" : `Compare (${count})`;
+  }
+
+  openCompareBtn.addEventListener("click", () => {
+    if (selectedRanks.size < 2) return;
+    const itemsByRank = new Map(getComputedItems().map((i) => [i.rank, i]));
+    compareGrid.innerHTML = "";
+    selectedRanks.forEach((rank) => {
+      const item = itemsByRank.get(rank);
+      if (!item) return;
+      const card = el("article", "compare-card");
+      card.innerHTML = `
+        <h3>#${item.rank} ${escapeHtml(item.agent)}</h3>
+        <div><strong>Composite Score:</strong> <span class="score-pill">${item.dynamic_score.toFixed(2)}</span></div>
+        <div><strong>Importance:</strong> ${item.importance.toFixed(1)} / 10</div>
+        <div><strong>Value for cost:</strong> ${item.value_for_cost.toFixed(1)} / 10</div>
+        <div><strong>Best use:</strong> ${escapeHtml(item.best_use)}</div>
+        <div><strong>Caveat / alternative:</strong> ${escapeHtml(item.caveat)}</div>
+      `;
+      compareGrid.appendChild(card);
+    });
+    compareModal.showModal();
+  });
+
+  closeCompareBtn.addEventListener("click", () => compareModal.close());
+  compareModal.addEventListener("click", (e) => {
+    if (e.target === compareModal) compareModal.close();
+  });
+
+  clearCompareBtn.addEventListener("click", () => {
+    selectedRanks.clear();
+    updateCompareTray();
+    drawRanking();
+  });
+
+  function drawRanking() {
+    const sortBy = sortSelect.value;
+    const impPct = Number(weightSlider.value);
+    const valPct = 100 - impPct;
+
+    const items = getComputedItems().sort((a, b) => {
       if (sortBy === "rank") return a.rank - b.rank;
+      if (sortBy === "composite") return b.dynamic_score - a.dynamic_score;
       return b[sortBy] - a[sortBy];
     });
 
@@ -405,7 +494,7 @@ function renderRanking(data) {
       impBar.setAttribute("height", 11);
       impBar.setAttribute("rx", "2");
       impBar.setAttribute("fill", "#CB7087");
-      impBar.style.animationDelay = `${idx * 25}ms`;
+      impBar.style.animationDelay = `${idx * 20}ms`;
       g.appendChild(impBar);
 
       const valBar = document.createElementNS(svgNS, "rect");
@@ -416,13 +505,13 @@ function renderRanking(data) {
       valBar.setAttribute("height", 11);
       valBar.setAttribute("rx", "2");
       valBar.setAttribute("fill", "#d97724");
-      valBar.style.animationDelay = `${idx * 25 + 60}ms`;
+      valBar.style.animationDelay = `${idx * 20 + 45}ms`;
       g.appendChild(valBar);
 
       const tipHtml = `
         <strong>#${item.rank} ${escapeHtml(item.agent)}</strong><br>
-        Importance (60%): ${item.importance.toFixed(1)} | Value/Cost (40%): ${item.value_for_cost.toFixed(1)}<br>
-        Weighted Score: <strong style="color:#FFD6DC">${item.weighted_score.toFixed(2)}</strong><br>
+        Importance (${impPct}%): ${item.importance.toFixed(1)} | Value/Cost (${valPct}%): ${item.value_for_cost.toFixed(1)}<br>
+        Weighted Score: <strong style="color:#FFD6DC">${item.dynamic_score.toFixed(2)}</strong><br>
         <span style="opacity:0.9">${escapeHtml(item.best_use)}</span>
       `;
 
@@ -445,21 +534,47 @@ function renderRanking(data) {
     tbody.innerHTML = "";
     items.forEach((item) => {
       const tr = el("tr");
+      const checked = selectedRanks.has(item.rank) ? "checked" : "";
       tr.innerHTML = `
+        <td><input type="checkbox" class="compare-check" data-rank="${item.rank}" aria-label="Compare ${escapeHtml(item.agent)}" ${checked}></td>
         <td><strong>#${item.rank}</strong></td>
         <td><strong>${escapeHtml(item.agent)}</strong></td>
         <td>${item.importance.toFixed(1)}</td>
         <td>${item.value_for_cost.toFixed(1)}</td>
-        <td><span class="score-pill">${item.weighted_score.toFixed(2)}</span></td>
+        <td><span class="score-pill">${item.dynamic_score.toFixed(2)}</span></td>
         <td>${escapeHtml(item.best_use)}</td>
         <td>${escapeHtml(item.caveat)}</td>
       `;
       tbody.appendChild(tr);
     });
+
+    tbody.querySelectorAll(".compare-check").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const rank = Number(cb.dataset.rank);
+        if (cb.checked) {
+          if (selectedRanks.size >= 3) {
+            cb.checked = false;
+            return;
+          }
+          selectedRanks.add(rank);
+        } else {
+          selectedRanks.delete(rank);
+        }
+        updateCompareTray();
+      });
+    });
+
+    if (!compareTray.hidden) updateCompareTray();
   }
 
-  sortSelect.addEventListener("change", () => drawRanking(sortSelect.value));
-  drawRanking("rank");
+  sortSelect.addEventListener("change", drawRanking);
+  weightSlider.addEventListener("input", drawRanking);
+  weightResetBtn.addEventListener("click", () => {
+    weightSlider.value = "60";
+    sortSelect.value = "composite";
+    drawRanking();
+  });
+  drawRanking();
 }
 
 /* View 3: Models & Platforms */
@@ -524,6 +639,7 @@ function renderModelsAndPlatforms(data) {
     btn.addEventListener("click", () => selectProvider(idx));
     tabsEl.appendChild(btn);
   });
+  selectProviderTab = selectProvider;
   selectProvider(0);
 
   // Platforms
@@ -578,8 +694,143 @@ function renderModelsAndPlatforms(data) {
   });
 }
 
-/* View 4: Teams, Capabilities, Safeguards & Protocol */
+/* View 4: Tiered Stack Estimator (#3), Teams, Capabilities, Safeguards & Protocol */
+function setupTieredEstimator() {
+  const workEl = document.getElementById("est-work");
+  const volEl = document.getElementById("est-volume");
+  const billEl = document.getElementById("est-billing");
+  const outEl = document.getElementById("estimator-output");
+  if (!workEl || !volEl || !billEl || !outEl) return;
+
+  const STACKS = {
+    coding: {
+      tier1: { name: "Claude Haiku 5.5 / GPT-6 Luna", rateIn: 0.1, rateOut: 0.5, note: "Routing, summaries, small edits" },
+      tier2: { name: "Claude Sonnet 5.5 / GPT-6.2 Sol", rateIn: 2.0, rateOut: 10.0, note: "Daily repo edits & test loops" },
+      tier3: { name: "Claude Opus 5.5 / GPT-6.2 Astra", rateIn: 4.0, rateOut: 20.0, note: "Hard architectural debugging" },
+      harness: "Claude Code, OpenAI Codex, Antigravity (Gemini 4 Neon), or Cursor 3",
+      subRef: "Claude Pro $20/mo ($17 annual), GitHub Copilot Pro $10–$100/mo, or Cursor Premium $30/mo",
+      verify: "Clean branch, unit/E2E tests, type checks, lint, and manual diff.",
+    },
+    research: {
+      tier1: { name: "GPT-6 Luna / Claude Haiku 5.5", rateIn: 0.1, rateOut: 0.5, note: "Source extraction & triage" },
+      tier2: { name: "GPT-6.2 Sol / Claude Sonnet 5.5", rateIn: 2.0, rateOut: 10.0, note: "Synthesis & structured drafting" },
+      tier3: { name: "GPT-6.2 Astra / Claude Fable 5.2", rateIn: 8.0, rateOut: 40.0, note: "Deep multi-source reports" },
+      harness: "Perplexity Computer, ChatGPT Work Deep Research, or Gemini Deep Research Max",
+      subRef: "Perplexity Pro $17/mo / Max $167/mo (annual eq.) or ChatGPT Work paid plans",
+      verify: "Check whether cited pages support claims, publish dates vs. event dates, and primary sources.",
+    },
+    office: {
+      tier1: { name: "GPT-6 Luna / Gemini 3.8 Flash", rateIn: 0.1, rateOut: 0.5, note: "Classification & quick drafts" },
+      tier2: { name: "GPT-6.2 Sol / Gemini 4 Neon", rateIn: 2.0, rateOut: 10.0, note: "Docs, slides, sheets & email" },
+      tier3: { name: "GPT-6.2 Astra / Claude Opus 5.5", rateIn: 8.0, rateOut: 40.0, note: "Complex template fidelity" },
+      harness: "ChatGPT Work, Manus 2.0, or Microsoft Copilot Studio (enterprise)",
+      subRef: "Manus Pro from $20/mo (4,000 credits) or Copilot Studio India ₹16,640 / 25,000 credits",
+      verify: "Verify spreadsheet formulas in Excel/Python and human editorial pass.",
+    },
+    prototype: {
+      tier1: { name: "Gemini 3.8 Flash / GPT-6 Luna", rateIn: 0.75, rateOut: 3.75, note: "UI copy & quick scaffolding" },
+      tier2: { name: "GPT-6.2 Sol / Claude Sonnet 5.5", rateIn: 2.0, rateOut: 10.0, note: "Feature iteration & API routes" },
+      tier3: { name: "GPT-6.2 Astra / Claude Opus 5.5", rateIn: 4.0, rateOut: 20.0, note: "Hardening auth, DB & security" },
+      harness: "Replit Agent 4, Lovable, or Bolt → harden with Codex / Claude Code",
+      subRef: "Replit Core $20 / Pro $100/mo, Bolt Pro $25/mo (10M tokens), Lovable Free/metered credits",
+      verify: "Generated MVP is not production-ready: run auth, secret, migration, and CI checks.",
+    },
+    highvol: {
+      tier1: { name: "GPT-6 Luna / Claude Haiku 5.5", rateIn: 0.1, rateOut: 0.5, note: "High-volume extraction & routing" },
+      tier2: { name: "DeepSeek V4.1-Flash / Gemini 3.8 Flash", rateIn: 0.75, rateOut: 3.75, note: "Low-cost multimodal tool loops" },
+      tier3: { name: "Grok 4.7 / DeepSeek V4-Pro", rateIn: 2.0, rateOut: 6.0, note: "Self-verified complex fallback" },
+      harness: "OpenAI Agents API, Gemini CLI (headless), or custom DeepSeek V4.1-Flash harness",
+      subRef: "API token billing (DeepSeek V4.1-Flash is 10.0 Value-for-cost; Gemini 3.8 Flash $0.75/$3.75 through 31 Dec 2026)",
+      verify: "Use an execution harness, independent checks, and track tool failures & token loops.",
+    },
+    media: {
+      tier1: { name: "GPT-6 Luna / Claude Haiku 5.5", rateIn: 0.1, rateOut: 0.5, note: "Captions, tags & shot lists" },
+      tier2: { name: "GPT-6.2 Sol / Claude Sonnet 5.5", rateIn: 2.0, rateOut: 10.0, note: "Script & storyboard orchestration" },
+      tier3: { name: "Claude Opus 5.5 / GPT-6.2 Astra", rateIn: 4.0, rateOut: 20.0, note: "Complex creative direction" },
+      harness: "Midjourney V8.2 (images) + Runway Gen-4.5 (video) + ElevenLabs v4 (voice)",
+      subRef: "Runway Standard $15 / Pro $35 / Max $95/mo (12 credits/sec) + Midjourney & ElevenLabs usage",
+      verify: "Review image text/consistency, clip duration limits, and voice rights/pronunciation.",
+    },
+  };
+
+  const VOLUMES = {
+    light: { label: "Light", inM: 2, outM: 0.5 },
+    standard: { label: "Standard", inM: 10, outM: 2.5 },
+    heavy: { label: "Heavy", inM: 40, outM: 10 },
+  };
+
+  function renderEstimator() {
+    const s = STACKS[workEl.value];
+    const v = VOLUMES[volEl.value];
+    const bill = billEl.value;
+
+    // 20% Tier 1, 65% Tier 2, 15% Tier 3
+    const tieredCost =
+      0.2 * (v.inM * s.tier1.rateIn + v.outM * s.tier1.rateOut) +
+      0.65 * (v.inM * s.tier2.rateIn + v.outM * s.tier2.rateOut) +
+      0.15 * (v.inM * s.tier3.rateIn + v.outM * s.tier3.rateOut);
+
+    const allPremiumCost = v.inM * s.tier3.rateIn + v.outM * s.tier3.rateOut;
+    const savingsPct = allPremiumCost > 0 ? Math.round(((allPremiumCost - tieredCost) / allPremiumCost) * 100) : 0;
+
+    const showApi = bill === "both" || bill === "api";
+    const showSub = bill === "both" || bill === "sub";
+
+    outEl.innerHTML = `
+      <div class="est-tiers">
+        <div class="est-tier-card">
+          <span>Tier 1 • Routine (20%)</span>
+          <strong>${escapeHtml(s.tier1.name)}</strong>
+          <div>${escapeHtml(s.tier1.note)}</div>
+        </div>
+        <div class="est-tier-card">
+          <span>Tier 2 • Workhorse (65%)</span>
+          <strong>${escapeHtml(s.tier2.name)}</strong>
+          <div>${escapeHtml(s.tier2.note)}</div>
+        </div>
+        <div class="est-tier-card">
+          <span>Tier 3 • Hard Fallback (15%)</span>
+          <strong>${escapeHtml(s.tier3.name)}</strong>
+          <div>${escapeHtml(s.tier3.note)}</div>
+        </div>
+        <div class="est-tier-card">
+          <span>Execution Harness</span>
+          <strong>${escapeHtml(s.harness)}</strong>
+          <div><b>Verify:</b> ${escapeHtml(s.verify)}</div>
+        </div>
+      </div>
+
+      <div class="est-cost-row">
+        ${
+          showApi
+            ? `<div class="est-cost-box">
+                <strong>Estimated Tiered API Spend (${escapeHtml(v.label)}: ${v.inM}M in / ${v.outM}M out)</strong>
+                <div class="est-cost-val">$${tieredCost.toFixed(2)} / month</div>
+                <div class="panel-sub">Saves ~${savingsPct}% vs. running 100% on Tier 3 ($${allPremiumCost.toFixed(2)}/mo).</div>
+              </div>`
+            : ""
+        }
+        ${
+          showSub
+            ? `<div class="est-cost-box">
+                <strong>Published Seat / Credit Plans</strong>
+                <div class="est-cost-val" style="font-size:1.05rem">${escapeHtml(s.subRef)}</div>
+                <div class="panel-sub">Measure the cost of a verified completed task—agent loops consume far more tokens than a single chat.</div>
+              </div>`
+            : ""
+        }
+      </div>
+    `;
+  }
+
+  workEl.addEventListener("change", renderEstimator);
+  volEl.addEventListener("change", renderEstimator);
+  billEl.addEventListener("change", renderEstimator);
+  renderEstimator();
+}
+
 function renderTeamsAndProtocol(data) {
+  setupTieredEstimator();
   const comboGrid = document.getElementById("combo-grid");
   data.practical_combinations.forEach((c) => {
     const card = el("article", "sub-card");
@@ -793,7 +1044,7 @@ function renderTimelineAndPricing(data) {
   });
 }
 
-/* Background Video & Blur Controls */
+/* Background Video & Blur Controls with localStorage persistence (#6) */
 function setupBackgroundControls() {
   const videoEl = document.getElementById("bg-video");
   const videoBtn = document.getElementById("toggle-video-btn");
@@ -801,10 +1052,26 @@ function setupBackgroundControls() {
   if (!videoEl || !videoBtn || !blurBtn) return;
 
   const videos = ["/videos/HACKPULSE.mp4", "/videos/HACKPULSE1.mp4"];
-  let videoIdx = 0;
-
   const blurSteps = [6, 14, 24, 0];
+
+  let videoIdx = 0;
   let blurIdx = 0;
+
+  try {
+    const savedVideo = parseInt(localStorage.getItem("agenatomy_video_idx") ?? "0", 10);
+    const savedBlur = parseInt(localStorage.getItem("agenatomy_blur_idx") ?? "0", 10);
+    if (savedVideo >= 0 && savedVideo < videos.length) videoIdx = savedVideo;
+    if (savedBlur >= 0 && savedBlur < blurSteps.length) blurIdx = savedBlur;
+  } catch {}
+
+  function applyVideo(autoPlay) {
+    if (videoEl.getAttribute("src") !== videos[videoIdx]) {
+      videoEl.src = videos[videoIdx];
+      videoEl.load();
+    }
+    if (autoPlay) videoEl.play().catch(() => {});
+    videoBtn.textContent = `Video: ${videoIdx + 1} / ${videos.length}`;
+  }
 
   function applyBlur() {
     const px = blurSteps[blurIdx];
@@ -814,18 +1081,126 @@ function setupBackgroundControls() {
 
   videoBtn.addEventListener("click", () => {
     videoIdx = (videoIdx + 1) % videos.length;
-    videoEl.src = videos[videoIdx];
-    videoEl.load();
-    videoEl.play().catch(() => {});
-    videoBtn.textContent = `Video: ${videoIdx + 1} / ${videos.length}`;
+    try {
+      localStorage.setItem("agenatomy_video_idx", String(videoIdx));
+    } catch {}
+    applyVideo(true);
   });
 
   blurBtn.addEventListener("click", () => {
     blurIdx = (blurIdx + 1) % blurSteps.length;
+    try {
+      localStorage.setItem("agenatomy_blur_idx", String(blurIdx));
+    } catch {}
     applyBlur();
   });
 
+  applyVideo(false);
   applyBlur();
+}
+
+/* Global Quick Search (#4) */
+function setupGlobalSearch(data) {
+  const modal = document.getElementById("search-modal");
+  const openBtn = document.getElementById("open-search-btn");
+  const closeBtn = document.getElementById("close-search-btn");
+  const input = document.getElementById("global-search-input");
+  const resultsEl = document.getElementById("global-search-results");
+  if (!modal || !openBtn || !input || !resultsEl) return;
+
+  const index = [];
+  data.ranking.items.forEach((item) => {
+    index.push({
+      title: `#${item.rank} ${item.agent}`,
+      sub: item.best_use,
+      tag: "Ranking",
+      view: "rankings",
+    });
+  });
+  data.providers.forEach((prov, pIdx) => {
+    prov.models.forEach((m) => {
+      index.push({
+        title: m.version,
+        sub: `${prov.short_name} • ${m.best_at} • ${m.context}`,
+        tag: "Model",
+        view: "models",
+        onJump: () => selectProviderTab(pIdx),
+      });
+    });
+  });
+  data.platforms.forEach((p) => {
+    index.push({
+      title: p.name,
+      sub: `${p.category} • ${p.best_at} • ${p.capabilities}`,
+      tag: "Platform",
+      view: "models",
+    });
+  });
+  data.capability_map.forEach((c) => {
+    index.push({
+      title: c.work_type,
+      sub: `Start: ${c.best_starting}`,
+      tag: "Work Fit",
+      view: "teams",
+    });
+  });
+  data.timeline.forEach((t) => {
+    index.push({
+      title: `${t.name} (${t.date})`,
+      sub: `${t.provider} • ${t.category}`,
+      tag: "Timeline",
+      view: "timeline",
+    });
+  });
+
+  function renderResults(query) {
+    const q = query.trim().toLowerCase();
+    const matches = (q ? index.filter((i) => `${i.title} ${i.sub} ${i.tag}`.toLowerCase().includes(q)) : index).slice(0, 20);
+    resultsEl.innerHTML = "";
+    if (matches.length === 0) {
+      resultsEl.appendChild(el("p", "panel-sub", "No matching models, platforms, or milestones found."));
+      return;
+    }
+    matches.forEach((m) => {
+      const btn = el("button", "search-item");
+      btn.type = "button";
+      btn.innerHTML = `
+        <div>
+          <strong>${escapeHtml(m.title)}</strong>
+          <small>${escapeHtml(m.sub)}</small>
+        </div>
+        <span class="badge">${escapeHtml(m.tag)}</span>
+      `;
+      btn.addEventListener("click", () => {
+        modal.close();
+        switchDashboardView(m.view);
+        if (m.onJump) m.onJump();
+      });
+      resultsEl.appendChild(btn);
+    });
+  }
+
+  function openSearch() {
+    modal.showModal();
+    input.value = "";
+    renderResults("");
+    input.focus();
+  }
+
+  openBtn.addEventListener("click", openSearch);
+  closeBtn.addEventListener("click", () => modal.close());
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.close();
+  });
+  input.addEventListener("input", () => renderResults(input.value));
+
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (modal.open) modal.close();
+      else openSearch();
+    }
+  });
 }
 
 /* 3D Motion, Scroll-Driven Effects & Interactive Polish */
@@ -925,6 +1300,7 @@ async function init() {
     renderModelsAndPlatforms(reportData);
     renderTeamsAndProtocol(reportData);
     renderTimelineAndPricing(reportData);
+    setupGlobalSearch(reportData);
     setupMotionAnd3D();
   } catch (err) {
     document.getElementById("dashboard-main").innerHTML = `

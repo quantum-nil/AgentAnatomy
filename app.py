@@ -72,6 +72,11 @@ class LandscapeHandler(SimpleHTTPRequestHandler):
             self.path = "/index.html"
         super().do_GET()
 
+    def end_headers(self):
+        if self.path.endswith((".html", ".css", ".js", "/")):
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def log_message(self, format, *args):
         if os.environ.get("QUIET_SERVER") != "1":
             super().log_message(format, *args)

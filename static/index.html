@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AGENATOMY — The Agent Anatomy that builds future.</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=2">
 </head>
 <body>
   <div class="bg-video-layer" aria-hidden="true">
@@ -20,7 +20,6 @@
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <span class="brand-tag">RESEARCH SNAPSHOT • 06 DEC 2026</span>
         <span class="brand-title">AGENATOMY</span>
         <span class="brand-subtitle">The Agent Anatomy that builds future.</span>
       </div>
@@ -33,7 +32,8 @@
         <button type="button" class="view-tab" role="tab" data-view="timeline" aria-selected="false">05 Timeline &amp; Pricing</button>
       </nav>
 
-      <div class="bg-controls" aria-label="Background video controls">
+      <div class="bg-controls" aria-label="Dashboard tools and background controls">
+        <button type="button" id="open-search-btn" class="ctrl-btn" title="Global search (Ctrl+K)">Search (Ctrl+K)</button>
         <button type="button" id="toggle-video-btn" class="ctrl-btn" title="Switch background video">Video: 1 / 2</button>
         <button type="button" id="toggle-blur-btn" class="ctrl-btn" title="Adjust background video blur">Blur: 6px</button>
       </div>
@@ -156,7 +156,7 @@
         <div class="panel-head">
           <span class="panel-num">5</span>
           <div>
-            <h2>Executive Summary — Snapshot 06 Dec 2026</h2>
+            <h2>Executive Summary</h2>
             <p class="panel-sub" id="hero-scope"></p>
           </div>
         </div>
@@ -175,12 +175,18 @@
             <h2>Overall Ranking: Importance of Work × Cost-to-Value</h2>
             <p class="panel-sub" id="scoring-model"></p>
           </div>
-          <div class="control-group">
-            <label for="ranking-sort">Sort by:</label>
+          <div class="control-group ranking-controls">
+            <div class="weight-control">
+              <label for="weight-slider">Weights: <strong id="weight-label">60% Imp / 40% Value</strong></label>
+              <input type="range" id="weight-slider" min="0" max="100" step="5" value="60">
+              <button type="button" id="weight-reset-btn" class="ctrl-btn ctrl-btn-sm">60/40</button>
+            </div>
+            <label for="ranking-sort">Sort:</label>
             <select id="ranking-sort">
-              <option value="rank">Weighted Score (Rank 1–16)</option>
-              <option value="importance">Importance (60%)</option>
-              <option value="value_for_cost">Value for cost (40%)</option>
+              <option value="composite">Composite Score</option>
+              <option value="rank">Original Rank (1–16)</option>
+              <option value="importance">Importance</option>
+              <option value="value_for_cost">Value for cost</option>
             </select>
           </div>
         </div>
@@ -188,8 +194,8 @@
         <div class="callout-dark" id="cost-note"></div>
 
         <div class="chart-legend" aria-hidden="true">
-          <span><i class="swatch swatch-blue"></i> Importance (60%)</span>
-          <span><i class="swatch swatch-orange"></i> Value for cost (40%)</span>
+          <span><i class="swatch swatch-blue"></i> <span id="legend-imp-label">Importance (60%)</span></span>
+          <span><i class="swatch swatch-orange"></i> <span id="legend-val-label">Value for cost (40%)</span></span>
         </div>
         <div class="svg-wrap" id="ranking-chart-wrap"></div>
         <div class="chart-tooltip" id="ranking-tooltip" hidden></div>
@@ -200,6 +206,7 @@
           <table class="data-table">
             <thead>
               <tr>
+                <th>Compare</th>
                 <th>Rank</th>
                 <th>Agent / stack</th>
                 <th>Importance</th>
@@ -264,6 +271,49 @@
 
     <!-- VIEW 4: TEAMS, CAPABILITIES, SAFEGUARDS & PROTOCOL -->
     <section class="dash-view" id="view-teams" role="tabpanel" hidden>
+      <!-- #3 Tiered Stack & Cost Estimator -->
+      <article class="panel-card estimator-card">
+        <div class="chart-toolbar">
+          <div>
+            <h2>Tiered Stack &amp; Cost Estimator</h2>
+            <p class="panel-sub">Based on Section 11: build a tiered team (lightweight router + daily workhorse + premium fallback + execution harness) and measure cost per verified task.</p>
+          </div>
+          <span class="cyan-pill">SECTION 11 ARCHITECT</span>
+        </div>
+
+        <div class="estimator-controls">
+          <div class="est-field">
+            <label for="est-work">Primary Work Type</label>
+            <select id="est-work">
+              <option value="coding">Coding &amp; Existing Repo Work</option>
+              <option value="research">Research &amp; Report Synthesis</option>
+              <option value="office">Everyday Mixed Office Work</option>
+              <option value="prototype">Rapid App Prototyping</option>
+              <option value="highvol">High-Volume Tool / API Automation</option>
+              <option value="media">Creative Media Pipeline</option>
+            </select>
+          </div>
+          <div class="est-field">
+            <label for="est-volume">Monthly Volume</label>
+            <select id="est-volume">
+              <option value="light">Light (2M input / 0.5M output tokens)</option>
+              <option value="standard" selected>Standard (10M input / 2.5M output tokens)</option>
+              <option value="heavy">Heavy (40M input / 10M output tokens)</option>
+            </select>
+          </div>
+          <div class="est-field">
+            <label for="est-billing">Billing Preference</label>
+            <select id="est-billing">
+              <option value="both" selected>Compare API vs. Subscription</option>
+              <option value="api">API Pay-as-you-go</option>
+              <option value="sub">Seat / Credit Subscription</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="estimator-output" class="estimator-output" aria-live="polite"></div>
+      </article>
+
       <div class="panel-card">
         <h2>Practical Combinations: Use a Team of Agents</h2>
         <p class="panel-sub">Split planning, execution, verification, and specialist media generation across the right tools.</p>
@@ -330,7 +380,7 @@
       <div class="panel-card">
         <div class="chart-toolbar">
           <div>
-            <h2>Published Price Snapshot — USD / INR (6 Dec 2026)</h2>
+            <h2>Published Price Reference — USD / INR</h2>
             <p class="panel-sub" id="price-warning"></p>
           </div>
           <div class="control-group">
@@ -370,11 +420,37 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span id="footer-disclaimer">Prepared as a comparative research guide • Verify live pricing and availability before purchase</span>
-      <span>AGENATOMY • Snapshot 06 Dec 2026</span>
+      <span class="footer-brand">AGENATOMY</span>
     </div>
   </footer>
 
-  <script src="/app.js" defer></script>
+  <!-- Floating Compare Tray (#2) -->
+  <div id="compare-tray" class="compare-tray" hidden aria-live="polite">
+    <span id="compare-count">0 / 3 selected</span>
+    <div id="compare-chips" class="compare-chips"></div>
+    <button type="button" id="open-compare-btn" class="ctrl-btn ctrl-btn-primary">Compare</button>
+    <button type="button" id="clear-compare-btn" class="ctrl-btn">Clear</button>
+  </div>
+
+  <!-- Side-by-Side Compare Modal (#2) -->
+  <dialog id="compare-modal" class="glass-modal" aria-labelledby="compare-modal-title">
+    <div class="modal-head">
+      <h2 id="compare-modal-title">Side-by-Side Stack Comparison</h2>
+      <button type="button" id="close-compare-btn" class="ctrl-btn">Close</button>
+    </div>
+    <div id="compare-grid" class="compare-grid"></div>
+  </dialog>
+
+  <!-- Global Quick Search Modal (#4) -->
+  <dialog id="search-modal" class="glass-modal search-modal" aria-labelledby="search-modal-title">
+    <div class="modal-head">
+      <h2 id="search-modal-title">Quick Search Across AGENATOMY</h2>
+      <button type="button" id="close-search-btn" class="ctrl-btn">Esc</button>
+    </div>
+    <input type="search" id="global-search-input" class="global-search-input" placeholder="Search models, agents, platforms, work types, milestones..." autocomplete="off">
+    <div id="global-search-results" class="search-results"></div>
+  </dialog>
+
+  <script src="/app.js?v=2" defer></script>
 </body>
 </html>
