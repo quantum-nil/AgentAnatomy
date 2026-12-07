@@ -868,16 +868,159 @@ function renderTeamsAndProtocol(data) {
   });
 
   const protoList = document.getElementById("protocol-list");
+  const evalProgress = document.getElementById("eval-progress");
+  let checkedSteps = [];
+  try {
+    checkedSteps = JSON.parse(localStorage.getItem("agenatomy_eval_checks") || "[]");
+    if (!Array.isArray(checkedSteps)) checkedSteps = [];
+  } catch {
+    checkedSteps = [];
+  }
+
+  function updateEvalProgress() {
+    const done = checkedSteps.filter(Boolean).length;
+    if (evalProgress) evalProgress.textContent = `${done} / ${data.evaluation_protocol.length} completed`;
+  }
+
   data.evaluation_protocol.forEach((step, idx) => {
     const li = el("li", "protocol-item");
+    const isChecked = Boolean(checkedSteps[idx]);
     li.innerHTML = `
       <label>
-        <input type="checkbox">
+        <input type="checkbox" data-step="${idx}" ${isChecked ? "checked" : ""}>
         <span><strong>${idx + 1}.</strong> ${escapeHtml(step)}</span>
       </label>
     `;
+    const cb = li.querySelector("input");
+    cb.addEventListener("change", () => {
+      checkedSteps[idx] = cb.checked;
+      try {
+        localStorage.setItem("agenatomy_eval_checks", JSON.stringify(checkedSteps));
+      } catch {}
+      updateEvalProgress();
+    });
     protoList.appendChild(li);
   });
+  updateEvalProgress();
+
+  // Candidate Evaluation Scorecard (#5)
+  const candSelect = document.getElementById("sc-candidate");
+  const scForm = document.getElementById("scorecard-form");
+  const scTbody = document.getElementById("scorecard-tbody");
+  const exportCsvBtn = document.getElementById("export-csv-btn");
+  const exportJsonBtn = document.getElementById("export-json-btn");
+  const clearEvalBtn = document.getElementById("clear-eval-btn");
+
+  if (candSelect && scForm && scTbody) {
+    data.ranking.items.forEach((item) => {
+      const opt = el("option", null, item.agent);
+      opt.value = item.agent;
+      candSelect.appendChild(opt);
+    });
+
+    let scores = [];
+    try {
+      scores = JSON.parse(localStorage.getItem("agenatomy_eval_scores") || "[]");
+      if (!Array.isArray(scores)) scores = [];
+    } catch {
+      scores = [];
+    }
+
+    function saveScores() {
+      try {
+        localStorage.setItem("agenatomy_eval_scores", JSON.stringify(scores));
+      } catch {}
+    }
+
+    function renderScores() {
+      scTbody.innerHTML = "";
+      if (scores.length === 0) {
+        const tr = el("tr");
+        tr.innerHTML = `<td colspan="6" class="panel-sub">No candidates scored yet. Add a candidate above to track and export results.</td>`;
+        scTbody.appendChild(tr);
+        return;
+      }
+      scores.forEach((row, idx) => {
+        const tr = el("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(row.candidate)}</strong></td>
+          <td>${Number(row.success).toFixed(1)}</td>
+          <td>${Number(row.completeness).toFixed(1)}</td>
+          <td>${row.fixes}</td>
+          <td>$${Number(row.cost).toFixed(2)}</td>
+          <td><button type="button" class="ctrl-btn ctrl-btn-sm" data-del="${idx}" aria-label="Remove score">×</button></td>
+        `;
+        tr.querySelector("[data-del]").addEventListener("click", () => {
+          scores.splice(idx, 1);
+          saveScores();
+          renderScores();
+        });
+        scTbody.appendChild(tr);
+      });
+    }
+
+    scForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      scores.push({
+        candidate: candSelect.value,
+        success: Number(document.getElementById("sc-success").value),
+        completeness: Number(document.getElementById("sc-complete").value),
+        fixes: parseInt(document.getElementById("sc-fixes").value, 10) || 0,
+        cost: Number(document.getElementById("sc-cost").value) || 0,
+      });
+      saveScores();
+      renderScores();
+    });
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    exportJsonBtn.addEventListener("click", () => {
+      const payload = {
+        exported_at: new Date().toISOString(),
+        protocol_steps_completed: data.evaluation_protocol.map((s, i) => ({
+          step: i + 1,
+          completed: Boolean(checkedSteps[i]),
+          description: s,
+        })),
+        candidate_scores: scores,
+      };
+      downloadFile("agenatomy-evaluation-scorecard.json", JSON.stringify(payload, null, 2), "application/json");
+    });
+
+    exportCsvBtn.addEventListener("click", () => {
+      const header = "Candidate,Task Success (1-10),Completeness (1-10),Human Corrections,Total Cost (USD)\n";
+      const rows = scores
+        .map((r) => `"${String(r.candidate).replaceAll('"', '""')}",${r.success},${r.completeness},${r.fixes},${r.cost}`)
+        .join("\n");
+      downloadFile("agenatomy-evaluation-scorecard.csv", header + rows, "text/csv;charset=utf-8");
+    });
+
+    clearEvalBtn.addEventListener("click", () => {
+      scores = [];
+      checkedSteps = [];
+      try {
+        localStorage.removeItem("agenatomy_eval_scores");
+        localStorage.removeItem("agenatomy_eval_checks");
+      } catch {}
+      protoList.querySelectorAll("input[type='checkbox']").forEach((c) => {
+        c.checked = false;
+      });
+      updateEvalProgress();
+      renderScores();
+    });
+
+    renderScores();
+  }
 
   const concList = document.getElementById("conclusions-list");
   data.final_conclusions.forEach((c) => {

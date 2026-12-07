@@ -1362,6 +1362,36 @@ input[type="search"] {
   accent-color: var(--cyan);
 }
 
+/* Persistent Evaluation Scorecard (#5) */
+.scorecard-box {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border-rose);
+}
+
+.scorecard-form {
+  display: grid;
+  grid-template-columns: 2fr repeat(4, 1fr) auto;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.scorecard-form input[type="number"] {
+  background: var(--cream);
+  color: var(--text);
+  border: 1px solid var(--border-rose);
+  border-radius: 7px;
+  padding: 0.36rem 0.5rem;
+  font-size: 0.82rem;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .scorecard-form {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .timeline-legend {
   display: flex;
   flex-wrap: wrap;

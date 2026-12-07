@@ -345,9 +345,48 @@
         </article>
 
         <article class="panel-card">
-          <h2>A Fair Evaluation Protocol Before Paying</h2>
-          <p class="panel-sub">Interactive 7-step checklist before committing to a paid stack:</p>
+          <div class="chart-toolbar" style="margin-bottom:0.35rem">
+            <h2>A Fair Evaluation Protocol Before Paying</h2>
+            <span id="eval-progress" class="badge">0 / 7 completed</span>
+          </div>
+          <p class="panel-sub">Interactive 7-step checklist (saved locally) + candidate scorecard export:</p>
           <ol class="protocol-list" id="protocol-list"></ol>
+
+          <div class="scorecard-box">
+            <div class="chart-toolbar" style="margin-bottom:0.5rem">
+              <h3 style="margin:0; font-size:0.98rem; color:var(--rose-deep)">Candidate Evaluation Scorecard</h3>
+              <div class="bg-controls">
+                <button type="button" id="export-csv-btn" class="ctrl-btn ctrl-btn-sm">Export CSV</button>
+                <button type="button" id="export-json-btn" class="ctrl-btn ctrl-btn-sm">Export JSON</button>
+                <button type="button" id="clear-eval-btn" class="ctrl-btn ctrl-btn-sm">Reset</button>
+              </div>
+            </div>
+
+            <form id="scorecard-form" class="scorecard-form">
+              <select id="sc-candidate" aria-label="Candidate stack"></select>
+              <input type="number" id="sc-success" min="1" max="10" step="0.5" value="8" placeholder="Success (1-10)" title="Task success & correctness (1-10)" required>
+              <input type="number" id="sc-complete" min="1" max="10" step="0.5" value="8" placeholder="Completeness (1-10)" title="Completeness & citation precision (1-10)" required>
+              <input type="number" id="sc-fixes" min="0" max="99" step="1" value="1" placeholder="Fixes" title="Human corrections needed" required>
+              <input type="number" id="sc-cost" min="0" step="0.01" value="0.50" placeholder="Cost ($)" title="Total verified task cost ($)" required>
+              <button type="submit" class="ctrl-btn ctrl-btn-sm ctrl-btn-primary">Add Score</button>
+            </form>
+
+            <div class="table-wrap">
+              <table class="data-table" id="scorecard-table">
+                <thead>
+                  <tr>
+                    <th>Candidate</th>
+                    <th>Success</th>
+                    <th>Complete</th>
+                    <th>Fixes</th>
+                    <th>Cost ($)</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="scorecard-tbody"></tbody>
+              </table>
+            </div>
+          </div>
         </article>
       </div>
 
