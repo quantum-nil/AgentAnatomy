@@ -103,6 +103,67 @@ svg text {
   font-family: inherit;
 }
 
+/* Venom Symbiote Button Effect (all buttons across the site) */
+button:not(.matrix-cell) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.25s ease,
+    color 0.2s ease;
+}
+
+button::after {
+  content: "";
+  position: absolute;
+  left: var(--vx, 50%);
+  top: var(--vy, 50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 44% 56% 62% 38% / 52% 40% 60% 48%;
+  background: radial-gradient(
+    circle,
+    rgba(139, 187, 146, 0.48) 0%,
+    rgba(42, 131, 95, 0.86) 45%,
+    rgba(9, 35, 40, 0.96) 100%
+  );
+  transform: translate(-50%, -50%) scale(0) rotate(0deg);
+  opacity: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition:
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.52s ease,
+    opacity 0.32s ease;
+}
+
+button:hover::after,
+button:focus-visible::after {
+  opacity: 1;
+  border-radius: 58% 42% 38% 62% / 44% 58% 42% 56%;
+  transform: translate(-50%, -50%) scale(16) rotate(42deg);
+}
+
+button:hover {
+  border-color: #8BBB92 !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 0 18px rgba(139, 187, 146, 0.42),
+    inset 0 0 12px rgba(42, 131, 95, 0.45);
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
 .skip-link {
   position: absolute;
   left: -9999px;
@@ -125,6 +186,15 @@ svg text {
 }
 
 /* Background Video Layer */
+.venom-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 999;
+  pointer-events: none;
+}
+
 .bg-video-layer {
   position: fixed;
   inset: 0;

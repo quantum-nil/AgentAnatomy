@@ -1386,7 +1386,9 @@ function setupMotionAnd3D() {
     requestAnimationFrame(tick);
   });
 
-  // 2. Liquid Glass Cursor Specular Glare + Subtle 3D Tilt on Isometric Stage
+  // 2. Liquid Glass Cursor Specular Glare + Page-Wide Reactive Field + Venom Tendril Engine
+  setupVenomSymbioteEngine();
+
   document.querySelectorAll(".panel-card, .kpi-card").forEach((card) => {
     card.addEventListener("pointermove", (e) => {
       const rect = card.getBoundingClientRect();
@@ -1506,6 +1508,176 @@ function setupBeforeAfterHero() {
   });
 
   setPos(50);
+}
+
+/* Venom Symbiote Tendril Engine + Page-Wide Cursor Reaction */
+function setupVenomSymbioteEngine() {
+  const canvas = document.getElementById("venom-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let w = 0;
+  let h = 0;
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  const pointer = { x: -9999, y: -9999, active: false, vx: 0, vy: 0 };
+  let activeMagnetBtn = null;
+  let tickTime = 0;
+
+  const bgVideo = document.getElementById("bg-video");
+
+  window.addEventListener("pointermove", (e) => {
+    pointer.vx = e.clientX - pointer.x;
+    pointer.vy = e.clientY - pointer.y;
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.active = true;
+
+    const btn = e.target.closest("button");
+    if (btn) {
+      const r = btn.getBoundingClientRect();
+      btn.style.setProperty("--vx", `${(e.clientX - r.left).toFixed(1)}px`);
+      btn.style.setProperty("--vy", `${(e.clientY - r.top).toFixed(1)}px`);
+    }
+
+    // Rest of the page reacts to cursor movement (global parallax + card glare)
+    const nx = pointer.x / Math.max(1, w) - 0.5;
+    const ny = pointer.y / Math.max(1, h) - 0.5;
+    if (bgVideo) {
+      const sy = Math.min(window.scrollY, 900);
+      const scale = 1.07 + sy * 0.00008;
+      bgVideo.style.transform = `scale(${scale.toFixed(4)}) translate3d(${(-nx * 18).toFixed(1)}px, ${(-ny * 14 - sy * 0.03).toFixed(1)}px, 0)`;
+    }
+  });
+
+  window.addEventListener("pointerleave", () => {
+    pointer.active = false;
+    if (activeMagnetBtn) {
+      activeMagnetBtn.style.transform = "";
+      activeMagnetBtn = null;
+    }
+  });
+
+  function drawTendril(x1, y1, x2, y2, seed, reach) {
+    const mx = (x1 + x2) * 0.5;
+    const my = (y1 + y2) * 0.5;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const dist = Math.hypot(dx, dy) || 1;
+    const nx = -dy / dist;
+    const ny = dx / dist;
+
+    const wave1 = Math.sin(tickTime * 0.08 + seed) * (14 + dist * 0.12);
+    const wave2 = Math.cos(tickTime * 0.06 + seed * 1.7) * (10 + dist * 0.08);
+
+    const cx1 = x1 + dx * 0.33 + nx * wave1;
+    const cy1 = y1 + dy * 0.33 + ny * wave1;
+    const cx2 = x1 + dx * 0.68 + nx * wave2;
+    const cy2 = y1 + dy * 0.68 + ny * wave2;
+
+    const tx = x1 + (x2 - x1) * reach;
+    const ty = y1 + (y2 - y1) * reach;
+
+    // Outer dark symbiote body
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.bezierCurveTo(cx1, cy1, cx2, cy2, tx, ty);
+    ctx.strokeStyle = "rgba(9, 35, 40, 0.85)";
+    ctx.lineWidth = 4.5 * reach;
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    // Inner glowing emerald-mint vein
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.bezierCurveTo(cx1, cy1, cx2, cy2, tx, ty);
+    ctx.strokeStyle = "rgba(139, 187, 146, 0.88)";
+    ctx.lineWidth = 1.6 * reach;
+    ctx.stroke();
+
+    // Grab tip node on cursor
+    if (reach > 0.6) {
+      ctx.beginPath();
+      ctx.arc(tx, ty, 3.2 * reach, 0, Math.PI * 2);
+      ctx.fillStyle = "#8BBB92";
+      ctx.fill();
+    }
+  }
+
+  function frame() {
+    tickTime += 1;
+    ctx.clearRect(0, 0, w, h);
+
+    if (pointer.active) {
+      // Subtle symbiote cursor aura
+      const aura = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 44);
+      aura.addColorStop(0, "rgba(139, 187, 146, 0.22)");
+      aura.addColorStop(0.5, "rgba(42, 131, 95, 0.12)");
+      aura.addColorStop(1, "rgba(9, 35, 40, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(pointer.x, pointer.y, 44, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Find visible clickable buttons near the cursor (within 165px)
+      const buttons = document.querySelectorAll("button");
+      let closestBtn = null;
+      let closestDist = 165;
+
+      buttons.forEach((btn) => {
+        if (btn.offsetParent === null) return;
+        const r = btn.getBoundingClientRect();
+        const cx = Math.max(r.left, Math.min(pointer.x, r.right));
+        const cy = Math.max(r.top, Math.min(pointer.y, r.bottom));
+        const d = Math.hypot(pointer.x - cx, pointer.y - cy);
+
+        if (d < 155) {
+          const reach = Math.min(1, (155 - d) / 100);
+          // Grow 3 organic tendrils from the button perimeter toward the cursor
+          for (let t = 0; t < 3; t++) {
+            const angle = (t - 1) * 0.45 + Math.atan2(pointer.y - (r.top + r.height / 2), pointer.x - (r.left + r.width / 2));
+            const anchorX = Math.max(r.left, Math.min(r.right, r.left + r.width / 2 + Math.cos(angle) * (r.width * 0.45)));
+            const anchorY = Math.max(r.top, Math.min(r.bottom, r.top + r.height / 2 + Math.sin(angle) * (r.height * 0.45)));
+            drawTendril(anchorX, anchorY, pointer.x, pointer.y, t * 2.1 + r.left * 0.01, reach);
+          }
+        }
+
+        if (d < closestDist) {
+          closestDist = d;
+          closestBtn = btn;
+        }
+      });
+
+      // Magnetic pull on the closest button
+      if (activeMagnetBtn && activeMagnetBtn !== closestBtn) {
+        activeMagnetBtn.style.transform = "";
+      }
+      if (closestBtn && closestDist < 95) {
+        const r = closestBtn.getBoundingClientRect();
+        const pullX = Math.max(-7, Math.min(7, (pointer.x - (r.left + r.width / 2)) * 0.08));
+        const pullY = Math.max(-5, Math.min(5, (pointer.y - (r.top + r.height / 2)) * 0.08));
+        closestBtn.style.transform = `translate3d(${pullX.toFixed(1)}px, ${pullY.toFixed(1)}px, 0) scale(1.03)`;
+        activeMagnetBtn = closestBtn;
+      } else if (activeMagnetBtn) {
+        activeMagnetBtn.style.transform = "";
+        activeMagnetBtn = null;
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
 }
 
 async function init() {
