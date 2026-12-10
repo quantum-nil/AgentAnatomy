@@ -93,5 +93,5 @@ python -m unittest discover -s tests -v
   - **Global Quick Search (`Ctrl + K`)** across all 16 stacks, 25 models, 14 platforms, 12 work types, and 29 milestones.
   - **Tiered Stack & Cost Estimator** recommending a 3-tier model team + execution harness with monthly API vs. subscription spend estimates.
   - **Persistent Evaluation Scorecard (`localStorage`)** for the 7-step Fair Evaluation Protocol with **CSV / JSON export**.
-- **UI & Motion:** Liquid-glass theme (`#CB7087`, `#EDBECA`, `#FFD6DC`, `#FFF1E4`), Apple native system font stack, 3D animations & scroll-driven effects, and dual background MP4 video switcher (`HACKPULSE.mp4` / `HACKPULSE1.mp4`) with `localStorage`-persisted blur control.
+- **UI & Motion:** Luxury emerald-jade liquid-glass theme (`#092328`, `#12544F`, `#2A835F`, `#8BBB92`), Apple native system font stack, 3D animations & scroll-driven effects, and dual background MP4 video switcher (`HACKPULSE.mp4` / `HACKPULSE1.mp4`) with `localStorage`-persisted blur control.
 - **Codebase:** `app.py` (Python HTTP + JSON API) · `data/report_data.py` · `static/` (`index.html`, `styles.css`, `app.js`, `fonts/`, `videos/`) · `tests/test_app.py`.

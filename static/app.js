@@ -183,14 +183,14 @@ function renderIsometricStack(layers) {
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", "Interactive 4-layer isometric AI agent anatomy");
 
-  // Vertical rose spine + animated data-flow pulse particles
+  // Vertical emerald spine + animated data-flow pulse particles
   const spine = document.createElementNS(svgNS, "line");
   spine.setAttribute("x1", "260");
   spine.setAttribute("x2", "260");
   spine.setAttribute("y1", "28");
   spine.setAttribute("y2", "285");
-  spine.setAttribute("stroke", "#CB7087");
-  spine.setAttribute("stroke-opacity", "0.45");
+  spine.setAttribute("stroke", "#8BBB92");
+  spine.setAttribute("stroke-opacity", "0.55");
   spine.setAttribute("stroke-width", "2");
   spine.setAttribute("stroke-dasharray", "4 4");
   svg.appendChild(spine);
@@ -198,8 +198,8 @@ function renderIsometricStack(layers) {
   [0, 1.1].forEach((beginSec) => {
     const pulse = document.createElementNS(svgNS, "circle");
     pulse.setAttribute("cx", "260");
-    pulse.setAttribute("r", "4");
-    pulse.setAttribute("fill", "#CB7087");
+    pulse.setAttribute("r", "4.5");
+    pulse.setAttribute("fill", "#8BBB92");
 
     const animY = document.createElementNS(svgNS, "animate");
     animY.setAttribute("attributeName", "cy");
@@ -220,20 +220,29 @@ function renderIsometricStack(layers) {
     svg.appendChild(pulse);
   });
 
+  const LAYER_PALETTE = [
+    { top: "#0d3138", left: "#092328", right: "#06181c", stroke: "#2A835F", text: "#f2f8f4", sub: "#8BBB92" },
+    { top: "#12544F", left: "#0d3e3a", right: "#092328", stroke: "#8BBB92", text: "#f2f8f4", sub: "#cbe7d0" },
+    { top: "#2A835F", left: "#1d6347", right: "#12544F", stroke: "#8BBB92", text: "#ffffff", sub: "#e2f5e7" },
+    { top: "#8BBB92", left: "#5d966a", right: "#2A835F", stroke: "#e2f5e7", text: "#092328", sub: "#12544F" },
+  ];
+
   const slabGroups = {};
 
   function selectLayer(layerIdx) {
     const layer = layers[layerIdx];
     Object.entries(slabGroups).forEach(([idx, refs]) => {
-      const active = Number(idx) === layerIdx;
+      const i = Number(idx);
+      const active = i === layerIdx;
+      const pal = LAYER_PALETTE[i] || LAYER_PALETTE[1];
       refs.group.classList.toggle("is-active", active);
-      refs.top.setAttribute("fill", active ? "#CB7087" : "#FFD6DC");
-      refs.top.setAttribute("stroke", active ? "#9e445c" : "#CB7087");
-      refs.top.setAttribute("stroke-width", active ? "2.2" : "1.3");
-      refs.left.setAttribute("fill", active ? "#b55a71" : "#EDBECA");
-      refs.right.setAttribute("fill", active ? "#9e445c" : "#dfa3b3");
-      refs.label.setAttribute("fill", active ? "#ffffff" : "#2c111a");
-      refs.sub.setAttribute("fill", active ? "#FFF1E4" : "#6e4452");
+      refs.top.setAttribute("fill", pal.top);
+      refs.top.setAttribute("stroke", active ? "#ffffff" : pal.stroke);
+      refs.top.setAttribute("stroke-width", active ? "2.6" : "1.4");
+      refs.left.setAttribute("fill", pal.left);
+      refs.right.setAttribute("fill", pal.right);
+      refs.label.setAttribute("fill", pal.text);
+      refs.sub.setAttribute("fill", pal.sub);
     });
 
     inspector.innerHTML = `
@@ -276,7 +285,7 @@ function renderIsometricStack(layers) {
       "points",
       `${260 - dx},${cy} 260,${cy + dy} 260,${cy + dy + depth} ${260 - dx},${cy + depth}`
     );
-    left.setAttribute("stroke", "#CB7087");
+    left.setAttribute("stroke", "#2A835F");
 
     // Right extruded face
     const right = document.createElementNS(svgNS, "polygon");
@@ -284,13 +293,13 @@ function renderIsometricStack(layers) {
       "points",
       `260,${cy + dy} ${260 + dx},${cy} ${260 + dx},${cy + depth} 260,${cy + dy + depth}`
     );
-    right.setAttribute("stroke", "#CB7087");
+    right.setAttribute("stroke", "#2A835F");
 
     const label = document.createElementNS(svgNS, "text");
     label.setAttribute("x", "260");
     label.setAttribute("y", cy - 2);
     label.setAttribute("text-anchor", "middle");
-    label.setAttribute("fill", "#2c111a");
+    label.setAttribute("fill", "#f2f8f4");
     label.setAttribute("font-size", "12.5");
     label.setAttribute("font-weight", "800");
     label.textContent = layer.layer.toUpperCase();
@@ -299,7 +308,7 @@ function renderIsometricStack(layers) {
     sub.setAttribute("x", "260");
     sub.setAttribute("y", cy + 14);
     sub.setAttribute("text-anchor", "middle");
-    sub.setAttribute("fill", "#6e4452");
+    sub.setAttribute("fill", "#8BBB92");
     sub.setAttribute("font-size", "10");
     sub.textContent = layer.role;
 
@@ -449,7 +458,7 @@ function renderRanking(data) {
       line.setAttribute("x2", x);
       line.setAttribute("y1", topMargin);
       line.setAttribute("y2", chartH - 28);
-      line.setAttribute("stroke", tick === 0 ? "#CB7087" : "#EDBECA");
+      line.setAttribute("stroke", tick === 0 ? "#8BBB92" : "rgba(139, 187, 146, 0.25)");
       line.setAttribute("stroke-width", "1");
       svg.appendChild(line);
 
@@ -458,7 +467,7 @@ function renderRanking(data) {
       label.setAttribute("y", chartH - 10);
       label.setAttribute("text-anchor", "middle");
       label.setAttribute("font-size", "11");
-      label.setAttribute("fill", "#6e4452");
+      label.setAttribute("fill", "#a8cbb0");
       label.textContent = String(tick);
       svg.appendChild(label);
     });
@@ -482,7 +491,7 @@ function renderRanking(data) {
       text.setAttribute("text-anchor", "end");
       text.setAttribute("font-size", "11.5");
       text.setAttribute("font-weight", "600");
-      text.setAttribute("fill", "#2c111a");
+      text.setAttribute("fill", "#f2f8f4");
       text.textContent = `#${item.rank} ${item.agent}`;
       g.appendChild(text);
 
@@ -493,7 +502,7 @@ function renderRanking(data) {
       impBar.setAttribute("width", (item.importance / 10) * plotW);
       impBar.setAttribute("height", 11);
       impBar.setAttribute("rx", "2");
-      impBar.setAttribute("fill", "#CB7087");
+      impBar.setAttribute("fill", "#2A835F");
       impBar.style.animationDelay = `${idx * 20}ms`;
       g.appendChild(impBar);
 
@@ -504,19 +513,19 @@ function renderRanking(data) {
       valBar.setAttribute("width", (item.value_for_cost / 10) * plotW);
       valBar.setAttribute("height", 11);
       valBar.setAttribute("rx", "2");
-      valBar.setAttribute("fill", "#d97724");
+      valBar.setAttribute("fill", "#8BBB92");
       valBar.style.animationDelay = `${idx * 20 + 45}ms`;
       g.appendChild(valBar);
 
       const tipHtml = `
         <strong>#${item.rank} ${escapeHtml(item.agent)}</strong><br>
         Importance (${impPct}%): ${item.importance.toFixed(1)} | Value/Cost (${valPct}%): ${item.value_for_cost.toFixed(1)}<br>
-        Weighted Score: <strong style="color:#FFD6DC">${item.dynamic_score.toFixed(2)}</strong><br>
+        Weighted Score: <strong style="color:#8BBB92">${item.dynamic_score.toFixed(2)}</strong><br>
         <span style="opacity:0.9">${escapeHtml(item.best_use)}</span>
       `;
 
       g.addEventListener("mouseenter", (e) => {
-        hoverBg.setAttribute("fill", "rgba(255, 214, 220, 0.45)");
+        hoverBg.setAttribute("fill", "rgba(139, 187, 146, 0.14)");
         showTooltip(tooltip, tipHtml, e);
       });
       g.addEventListener("mousemove", (e) => showTooltip(tooltip, tipHtml, e));
@@ -1076,7 +1085,7 @@ function renderTimelineAndPricing(data) {
       line.setAttribute("x2", x);
       line.setAttribute("y1", topMargin);
       line.setAttribute("y2", chartH - 28);
-      line.setAttribute("stroke", "#EDBECA");
+      line.setAttribute("stroke", "rgba(139, 187, 146, 0.25)");
       line.setAttribute("stroke-dasharray", "3 3");
       svg.appendChild(line);
 
@@ -1086,7 +1095,7 @@ function renderTimelineAndPricing(data) {
         lbl.setAttribute("y", chartH - 10);
         lbl.setAttribute("text-anchor", "middle");
         lbl.setAttribute("font-size", "11");
-        lbl.setAttribute("fill", "#6e4452");
+        lbl.setAttribute("fill", "#a8cbb0");
         lbl.textContent = dStr.slice(0, 4);
         svg.appendChild(lbl);
       }
@@ -1115,7 +1124,7 @@ function renderTimelineAndPricing(data) {
       label.setAttribute("y", y + 4);
       label.setAttribute("text-anchor", "end");
       label.setAttribute("font-size", "11");
-      label.setAttribute("fill", "#2c111a");
+      label.setAttribute("fill", "#f2f8f4");
       label.textContent = m.name;
       g.appendChild(label);
 
@@ -1129,7 +1138,7 @@ function renderTimelineAndPricing(data) {
       const tipHtml = `
         <strong>${escapeHtml(m.name)}</strong><br>
         Provider: ${escapeHtml(m.provider)}<br>
-        First public release: <strong style="color:#FFD6DC">${escapeHtml(m.date)}</strong><br>
+        First public release: <strong style="color:#8BBB92">${escapeHtml(m.date)}</strong><br>
         Category: ${escapeHtml(m.category)}
       `;
 
