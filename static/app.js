@@ -25,6 +25,13 @@ function el(tag, className, text) {
   return node;
 }
 
+function triggerWipe(node) {
+  if (!node) return;
+  node.classList.remove("wipe-in");
+  void node.offsetWidth;
+  node.classList.add("wipe-in");
+}
+
 function escapeHtml(str) {
   return String(str)
     .replaceAll("&", "&amp;")
@@ -102,6 +109,7 @@ function renderOverview(data) {
       <strong>${escapeHtml(pick.choice)}</strong>
       <div>${escapeHtml(pick.why)}</div>
     `;
+    triggerWipe(resultBox);
   }
 
   data.executive_summary.quick_picks.forEach((pick, idx) => {
@@ -158,6 +166,7 @@ function renderOverview(data) {
       <div style="margin-top:0.2rem"><b>Alternative:</b> ${escapeHtml(d.alternative)}</div>
       <div style="margin-top:0.2rem; color:var(--muted)"><b>Check:</b> ${escapeHtml(d.limitation)}</div>
     `;
+    triggerWipe(detailEl);
   }
 
   data.capability_map.forEach((d, idx) => {
@@ -259,6 +268,7 @@ function renderIsometricStack(layers) {
         </div>
       </div>
     `;
+    triggerWipe(inspector);
   }
 
   visualOrder.forEach((layerIdx, pos) => {
@@ -639,6 +649,7 @@ function renderModelsAndPlatforms(data) {
       </div>
       <div class="callout-dark" style="border-left-color:var(--cyan)">${notesHtml}</div>
     `;
+    triggerWipe(panelEl);
   }
 
   data.providers.forEach((prov, idx) => {
@@ -1439,7 +1450,66 @@ function setupMotionAnd3D() {
   }
 }
 
+/* Interactive Before & After Hero */
+function setupBeforeAfterHero() {
+  const stage = document.getElementById("ba-stage");
+  const divider = document.getElementById("ba-divider");
+  if (!stage || !divider) return;
+
+  let pos = 50;
+  let dragging = false;
+
+  function setPos(pct) {
+    pos = Math.max(5, Math.min(95, pct));
+    stage.style.setProperty("--ba-pos", `${pos}%`);
+    divider.setAttribute("aria-valuenow", String(Math.round(pos)));
+  }
+
+  function updateFromClientX(clientX) {
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width) return;
+    setPos(((clientX - rect.left) / rect.width) * 100);
+  }
+
+  divider.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    divider.setPointerCapture(e.pointerId);
+    updateFromClientX(e.clientX);
+  });
+
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return;
+    dragging = true;
+    updateFromClientX(e.clientX);
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (dragging) updateFromClientX(e.clientX);
+  });
+
+  window.addEventListener("pointerup", () => {
+    dragging = false;
+  });
+
+  divider.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setPos(pos - 5);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setPos(pos + 5);
+    }
+  });
+
+  document.querySelectorAll("[data-ba]").forEach((btn) => {
+    btn.addEventListener("click", () => setPos(Number(btn.dataset.ba)));
+  });
+
+  setPos(50);
+}
+
 async function init() {
+  setupBeforeAfterHero();
   setupBackgroundControls();
   setupViewNavigation();
   try {

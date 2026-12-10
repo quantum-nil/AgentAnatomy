@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AGENATOMY — The Agent Anatomy that builds future.</title>
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=5">
 </head>
 <body>
   <div class="bg-video-layer" aria-hidden="true">
@@ -41,6 +41,55 @@
   </header>
 
   <main id="dashboard-main" class="container dashboard-shell">
+    <!-- Interactive Before & After Hero -->
+    <section class="panel-card hero-ba" aria-label="Before and After AI Agent Anatomy comparison">
+      <div class="hero-ba-head">
+        <div>
+          <span class="cyan-pill">INTERACTIVE ANATOMY COMPARISON</span>
+          <h1 class="hero-ba-title">Model Alone vs. Full 4-Layer AI Agent</h1>
+          <p class="panel-sub">Drag the divider to see how adding an execution harness, tools, and verification transforms a raw model into an autonomous agent.</p>
+        </div>
+        <div class="ba-presets" role="group" aria-label="Comparison split presets">
+          <button type="button" class="ctrl-btn ctrl-btn-sm" data-ba="15">Before</button>
+          <button type="button" class="ctrl-btn ctrl-btn-sm ctrl-btn-primary" data-ba="50">50 / 50</button>
+          <button type="button" class="ctrl-btn ctrl-btn-sm" data-ba="85">After</button>
+        </div>
+      </div>
+
+      <div class="ba-stage" id="ba-stage">
+        <!-- AFTER layer (full width underneath) -->
+        <div class="ba-pane ba-after">
+          <div class="ba-tag ba-tag-after">AFTER • FULL AI AGENT STACK</div>
+          <h2>Model + Harness + Tools + Verification</h2>
+          <p class="ba-lead">Acts on real repositories, browsers, spreadsheets, and business systems with deterministic checks.</p>
+          <div class="ba-points">
+            <div class="ba-point"><strong>Loop:</strong> Gather Context → Take Action → Verify</div>
+            <div class="ba-point"><strong>Tools:</strong> Repo, shell, MCP servers, browser, Workspace/M365</div>
+            <div class="ba-point"><strong>Verification:</strong> Unit/E2E tests, lint, PR diffs, cited sources</div>
+            <div class="ba-point"><strong>Economics:</strong> Tiered team (Router → Workhorse → Fallback)</div>
+          </div>
+        </div>
+
+        <!-- BEFORE layer (clipped from left via --ba-pos) -->
+        <div class="ba-pane ba-before" id="ba-before">
+          <div class="ba-tag ba-tag-before">BEFORE • RAW FOUNDATION MODEL</div>
+          <h2>Reasoning Engine Without Hands</h2>
+          <p class="ba-lead">Generates text or code snippets in isolation—cannot inspect files, run tests, or verify outcomes.</p>
+          <div class="ba-points">
+            <div class="ba-point"><strong>Loop:</strong> Single Prompt → Single Prose Response</div>
+            <div class="ba-point"><strong>Tools:</strong> None — copy/paste required for every file edit</div>
+            <div class="ba-point"><strong>Verification:</strong> Plausible-sounding prose arithmetic &amp; unrun code</div>
+            <div class="ba-point"><strong>Economics:</strong> One model used for everything, no retries or gates</div>
+          </div>
+        </div>
+
+        <!-- Draggable Divider -->
+        <div class="ba-divider" id="ba-divider" role="slider" tabindex="0" aria-label="Before and After comparison slider" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50">
+          <span class="ba-handle" aria-hidden="true">⇄</span>
+        </div>
+      </div>
+    </section>
+
     <!-- KPI Strip -->
     <section class="kpi-strip" aria-label="Snapshot metrics">
       <div class="kpi-card">
@@ -490,6 +539,6 @@
     <div id="global-search-results" class="search-results"></div>
   </dialog>
 
-  <script src="/app.js?v=3" defer></script>
+  <script src="/app.js?v=5" defer></script>
 </body>
 </html>
