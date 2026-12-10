@@ -86,6 +86,12 @@ python -m unittest discover -s tests -v
 
 ## Dashboard Features & Project Structure
 
-- **5 Interactive Views:** `01 Anatomy & Overview` (3D floating isometric layers), `02 Rankings & Chart`, `03 Models & Platforms`, `04 Teams & Protocol`, `05 Timeline & Pricing` (29 milestones from 2024–2026 + 38 official sources).
-- **UI & Media:** Liquid-glass theme (`#CB7087`, `#EDBECA`, `#FFD6DC`, `#FFF1E4`), Apple native system font stack, dual MP4 background video switcher (`HACKPULSE.mp4` / `HACKPULSE1.mp4`), and live blur control.
+- **5 Interactive Views:** `01 Anatomy & Overview` (floating 3D isometric layers), `02 Rankings & Chart`, `03 Models & Platforms`, `04 Teams & Protocol`, `05 Timeline & Pricing` (29 milestones from 2024–2026 + 38 official sources).
+- **Interactive Tools:**
+  - **Dynamic Weight Slider** (`0%–100%` Importance vs. Value-for-Cost) with live re-ranking and `60/40` reset.
+  - **Side-by-Side Stack Comparison** (select 2–3 ranked stacks to compare in a glass modal).
+  - **Global Quick Search (`Ctrl + K`)** across all 16 stacks, 25 models, 14 platforms, 12 work types, and 29 milestones.
+  - **Tiered Stack & Cost Estimator** recommending a 3-tier model team + execution harness with monthly API vs. subscription spend estimates.
+  - **Persistent Evaluation Scorecard (`localStorage`)** for the 7-step Fair Evaluation Protocol with **CSV / JSON export**.
+- **UI & Motion:** Liquid-glass theme (`#CB7087`, `#EDBECA`, `#FFD6DC`, `#FFF1E4`), Apple native system font stack, 3D animations & scroll-driven effects, and dual background MP4 video switcher (`HACKPULSE.mp4` / `HACKPULSE1.mp4`) with `localStorage`-persisted blur control.
 - **Codebase:** `app.py` (Python HTTP + JSON API) · `data/report_data.py` · `static/` (`index.html`, `styles.css`, `app.js`, `fonts/`, `videos/`) · `tests/test_app.py`.
